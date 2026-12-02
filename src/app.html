@@ -231,16 +231,29 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     } catch (e) { console.warn('音を出せません', e); return null; }
   }
   const audioReady = () => !!(AC && AC.state === 'running');
-  /** 無音の WAV を一度鳴らす（iPhone の消音スイッチを回避する試み〔iPhone で要確認〕） */
+  /** 0.5秒の無音の WAV（8kHz・8bit・1ch）を data: URL で作る */
+  function silentWav() {
+    const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+    const s = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    s(0, 'RIFF'); dv.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); s(36, 'data'); dv.setUint32(40, n, true);
+    b.fill(128, 44);
+    let bin = ''; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  /** 無音の WAV をくり返し鳴らす（iPhone の消音スイッチを回避する試み〔iPhone で要確認〕）。再生できたときだけ「済み」にする */
   function silentOnce() {
     if (silentTried || typeof Audio === 'undefined') return;
-    silentTried = true;
     try {
-      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');
-      const r = a.play(); if (r && r.catch) r.catch((e) => console.warn('無音の再生', e));
+      const a = new Audio(silentWav()); a.loop = true;
+      const r = a.play();
+      if (r && r.then) r.then(() => { silentTried = true; }, (e) => console.warn('無音の再生', e)); else silentTried = true;
     } catch (e) { console.warn('無音の再生', e); }
   }
-  for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { audio(); silentOnce(); if (S.update) S.update(); }, { passive: true });
+  // iPhone は指を離したとき（touchend・click）が「利用者の操作」。pointerdown だけでは有効にならないことがある
+  for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { audio(); if (ev !== 'pointerdown') silentOnce(); if (S.update) S.update(); }, { passive: true });
+  /** 予約済みの印を消す（予約し直すため。高1・中2） */
+  const unplay = (part) => { for (const k of Object.keys(S.played)) if (k.includes(part)) delete S.played[k]; };
   /** 音を通す部品（acc: 伴奏用）。止めるときは外して作り直す（D14） */
   function busOf(acc) {
     const ac = audio(); if (!ac) return null;
@@ -289,7 +302,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   const isPlayer = (st) => !!(st && st.P.includes(S.me));
   const isSpeaker = (table) => table.meta.host === S.me || S.accomp === table.id; // D1 の切り替えはそのゲームのあいだだけ
   /** 時刻の補正を固定する間（D10） */
-  const offsetLocked = () => { const st = S.view.st; return !!(st && !st.stopped && isPlayer(st) && ['tune', 'draw', 'trial', 'play'].includes(st.phase)); };
+  const offsetLocked = () => { const st = S.view.st; return !!(S.rtt !== Infinity && st &&!st.stopped && isPlayer(st) && ['tune', 'draw', 'trial', 'play'].includes(st.phase)); };
 
   function render() {
     if (!S.name || !S.pass || S.editing) return renderProfile();
@@ -448,6 +461,8 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   }
   setInterval(() => {
     runDuty(); pumpRes();
+    const ready = audioReady(); // 音が止まった・戻ったら作り直す（「タップして音を出す」を出し入れする）
+    if (ready !== S.lastReady) { S.lastReady = ready; if (S.view.table) { S.screenKey = ''; render(); } }
     const { table, st } = S.view;
     if (table && st && !st.stopped && isPlayer(st)) scheduleSounds(table, st);
     if (S.tick) S.tick();
@@ -476,7 +491,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       for (let k = 0; ; k++) { // 1秒おきのピッ（4拍目ごとに高い）。過ぎたものは鳴らさない
         const at = st.start + T.BEEP0 + k * 1000;
         if (at > st.deadline) break;
-        sfxAt(at, 'beep', 0, k % 4 === 0, host);
+        sfxAt(at, 'beep', 0, k % 4 === 0, host); // 4つごとの1つ目を高く
       }
       S.played[key] = true;
     } else if (st.phase === 'play') {
@@ -498,7 +513,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     } else if (st.phase === 'result') {
       if (S.played[key]) return;
       S.played[key] = true;
-      if (serverNow() < st.start + 5000) sfxAt(Math.max(serverNow(), st.start + 1500), st.result.pass ? 'applause' : 'zukoo', 200);
+      if (serverNow() < st.start + 5000) sfxAt(Math.max(serverNow(), st.start + 1500), st.result.pass ? 'applause' : 'zukoo', 2000);
     }
   }
 
@@ -567,7 +582,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   function accompBox(table, st) {
     if (table.meta.host === S.me || !E.accompOf(st).length) return null;
     const b = h('button', { class: 'link', onclick: () => {
-      if (S.accomp === table.id) { S.accomp = null; killSounds(true); } else { S.accomp = table.id; audio(); }
+      if (S.accomp === table.id) { S.accomp = null; killSounds(true); unplay(':acc'); } else { S.accomp = table.id; audio(); }
       S.screenKey = ''; render();
     } });
     b.textContent = S.accomp === table.id ? 'この端末で伴奏するのをやめる' : 'この端末で伴奏する（親の音が聞こえないときだけ）';
@@ -589,7 +604,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       const val = h('div', { class: 'big center', style: 'font-size:28px' });
       const okCount = h('div', { class: 'note center' });
       const left = h('div', { class: 'note center' });
-      const step = (d) => { S.lat = clampLat(S.lat + d); localStorage.setItem(LS.lat, String(S.lat)); killSounds(false); val.textContent = 'ずらし ' + latText(S.lat); }; // 予約し直す（scheduleSounds が新しい値で）
+      const step = (d) => { S.lat = clampLat(S.lat + d); localStorage.setItem(LS.lat, String(S.lat)); killSounds(false); unplay(':tune:'); val.textContent = 'ずらし ' + latText(S.lat); }; // 予約し直す（scheduleSounds が新しい値で）
       const done = st.okd[S.me];
       const okBtn = h('button', { class: 'btn', disabled: done, onclick: () => act(async () => { if (!(await G.Actions.ok(S.db, table.id, S.me))) toast('OK を送れませんでした'); }, 'ok') }, done ? 'OK しました。みんなを待っています' : 'これでOK');
       put(root,
@@ -711,7 +726,8 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   /** いま「聞こえている」楽譜の時刻（サーバー時刻）。音が動いていれば AudioContext の時計、止まっていれば端末の時計（D15） */
   function heardNow(P) {
     if (audioReady()) {
-      if (!P.anchor || P.anchor.ac !== AC) P.anchor = { ac: AC, ctx: AC.currentTime, server: serverNow() };
+      // 対応づけ。AudioContext が止まって自動で戻ったなど、端末の時計と 50ms 以上ずれたら取り直す（低7）
+      if (!P.anchor || P.anchor.ac !== AC || Math.abs((AC.currentTime - P.anchor.ctx) * 1000 - (serverNow() - P.anchor.server)) > 50) P.anchor = { ac: AC, ctx: AC.currentTime, server: serverNow() };
       return P.anchor.server + (AC.currentTime - P.anchor.ctx) * 1000 - S.lat;
     }
     P.anchor = null;
@@ -729,12 +745,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       const rateEl = h('b', { text: '―' });
       const overlay = h('div', { class: 'overlay' });
       const stage = h('div', { class: 'stage' }, lanes, h('div', { class: 'jline' }), jtext, h('div', { class: 'rate' }, 'いまの一致率', rateEl), overlay);
-      const finish = () => {
-        if (P.done) return;
-        P.judge.expire(Infinity);
-        P.counts = P.judge.counts(); P.done = true;
-        pumpRes();
-      };
+      const finish = () => { finishPlay(P); pumpRes(); };
       const onTap = (l, e) => {
         audio();
         if (P.done) return;
@@ -782,15 +793,21 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     });
   }
   /** 結果を送る。通信の失敗は wait の締め切りまで2秒おきに送り直す（D17） */
+  function finishPlay(P) {
+    if (P.done) return;
+    P.judge.expire(Infinity);
+    P.counts = P.judge.counts(); P.done = true;
+  }
   function pumpRes() {
     const { table, st } = S.view;
     if (!table || !st || !S.db || !isPlayer(st)) return;
     const P = S.plays[table.id];
+    if (P && !P.done && st.phase === 'wait') finishPlay(P); // 画面を裏に回しているあいだに本番が終わったとき（低8）
     if (!P || !P.done || P.sent || P.sending) return;
     if (st.done[S.me] || !['play', 'wait'].includes(st.phase)) { P.sent = true; return; }
     if (Date.now() - P.lastTry < 2000) return;
     P.sending = true; P.lastTry = Date.now();
-    G.Actions.res(S.db, table.id, S.me, P.counts).then((ok) => { P.sent = true; if (!ok) toast('結果を送れませんでした（締め切りのあと）', true); },
+    G.Actions.res(S.db, table.id, S.me, P.counts).then((ok) => { P.sent = true; const v = S.view.st; if (!ok && !(v && v.done && v.done[S.me])) toast('結果を送れませんでした（締め切りのあと）', true); },
       (e) => console.warn('結果の送信に失敗。2秒後にもう一度', e)).finally(() => { P.sending = false; });
   }
 

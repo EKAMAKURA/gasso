@@ -171,6 +171,11 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     btn(users[0], /おそくする/).fire('click'); btn(users[0], /おそくする/).fire('click'); btn(users[0], /はやくする/).fire('click');
     assert.equal(users[0].store.get('gasso.lat'), '10', 'ずらしが端末に残る');
     assert.ok(has(users[0], /ずらし \+10ms/));
+    // 前の値に戻しても予約し直される（実装レビュー 高1）
+    btn(users[0], /はやくする/).fire('click');
+    await until(() => users[0].au.future() > 10, '0ms に戻してもピッが予約される');
+    btn(users[0], /おそくする/).fire('click');
+    await until(() => users[0].au.future() > 10, '+10ms に戻してもピッが予約される');
     noJunk(users, '音合わせ');
     for (const u of users) btn(u, /これでOK/).fire('click');
     await until(() => view().st.phase === 'draw', '全員の OK で抽選へ');
@@ -194,8 +199,9 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     const st = view().st, pt = st.times;
     const song = st.song, mine = st.inst[pids()[0]];
     const n0 = song.parts[mine][0];
-    jumpTo(pt.S0 + n0.t * pt.beat + 10); // はは はずらし +10ms
-    pad(users[0], n0.lane).fire('pointerdown', { timeStamp: ShiftDate.now() });
+    // はは はずらし +10ms。イベントは 40ms 前に起きた（event.timeStamp で戻す。D13）
+    jumpTo(pt.S0 + n0.t * pt.beat + 10 + 40);
+    pad(users[0], n0.lane).fire('pointerdown', { timeStamp: ShiftDate.now() - 40 });
     await until(() => has(users[0], /ぴったり！/), '判定の文字');
     noJunk(users, '本番');
     // 曲の終わり → 結果を送る → 結果を待つ → 結果発表（全員そろっていればすぐ）
@@ -231,6 +237,11 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     await until(() => anyBtn(users[0], /伴奏するのをやめる/), 'D1 を入れた');
     await toNext('trial'); await toNext('play');
     await until(() => users[0].au.future() > 50 && users[1].au.future() > 50, '2台が伴奏を予約');
+    // やめると止まり、もう一度入れると予約し直す（実装レビュー 中2）
+    btn(users[0], /伴奏するのをやめる/).fire('click');
+    await until(() => users[0].au.future() < 10, 'やめると伴奏が止まる');
+    btn(users[0], /この端末で伴奏する（/).fire('click');
+    await until(() => users[0].au.future() > 50, 'もう一度入れると伴奏が予約される');
     // 中止 → 予約した音が止まる（D14）
     btn(users[1], /ゲームを中止/).fire('click');
     await until(() => users.every((u) => has(u, /メンバー/)), '中止で待合室へ');

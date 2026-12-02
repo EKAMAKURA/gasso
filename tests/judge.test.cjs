@@ -13,6 +13,14 @@ test('判定の幅: ±70 パーフェクト、±150 OK、外は空打ち', () =>
   assert.deepEqual(j.counts(), { p: 1, o: 1, m: 1, x: 1, n: 3 });
 });
 
+test('判定の幅の境界: 70/71、150/151', () => {
+  const one = () => new J.Judge([{ ms: 1000, lane: 0 }]);
+  assert.equal(one().tap(1070, 0).kind, 'p'); assert.equal(one().tap(930, 0).kind, 'p');
+  assert.equal(one().tap(1071, 0).kind, 'o'); assert.equal(one().tap(929, 0).kind, 'o');
+  assert.equal(one().tap(1150, 0).kind, 'o'); assert.equal(one().tap(850, 0).kind, 'o');
+  assert.equal(one().tap(1151, 0).kind, 'x'); assert.equal(one().tap(849, 0).kind, 'x');
+});
+
 test('レーン違いはミス（音符は使われる）', () => {
   const j = new J.Judge(notes);
   assert.deepEqual(j.tap(1000, 3), { kind: 'm', i: 0 });
@@ -66,6 +74,8 @@ test('称号と次の称号', () => {
   assert.equal(J.titleOf(100), '奇跡のオーケストラ');
   assert.equal(J.titleOf(80), '町の人気バンド');
   assert.equal(J.titleOf(79), '学芸会の前日');
+  assert.equal(J.titleOf(99), '世界ツアー決定'); assert.equal(J.titleOf(95), '世界ツアー決定'); assert.equal(J.titleOf(94), 'プロの楽団');
+  assert.equal(J.titleOf(90), 'プロの楽団'); assert.equal(J.titleOf(89), '町の人気バンド');
   assert.equal(J.titleOf(0), '楽器がかわいそう');
   assert.deepEqual(J.nextTitle(79), { need: 1, title: '町の人気バンド' });
   assert.equal(J.nextTitle(100), null);
