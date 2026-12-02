@@ -134,7 +134,7 @@ test('役割と楽器の割り当て（1〜8人）: 旋律が必ずいる・配�
 
 test('不正な meta で止まる（理由まで確かめる）', () => {
   const bad = [
-    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'canon' }, '曲'], [{ song: 'nope' }, '曲'],
+    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'tengoku' }, '曲'], [{ song: 'nope' }, '曲'],
     [{ roles: undefined }, '役割'], [{ roles: ['melody'] }, '役割'], [{ roles: ['bass', 'percussion'], inst: ['bass', 'percussion'] }, '役割'],
     [{ roles: ['melody', 'melody'], inst: ['piano', 'piano'] }, '役割'],
     [{ inst: ['piano'] }, '楽器'], [{ inst: ['guitar', 'bass'] }, '楽器'], [{ inst: ['piano', 'guitar'] }, '楽器'],

@@ -305,7 +305,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     const j = i - (n - 1);
     return (oct + Math.floor(j / 7)) * 12 + SCALE[((j % 7) + 7) % 7];
   }
-  const CHORD_PC = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2] };
+  const CHORD_PC = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2], Am: [9, 0, 4], Em: [4, 7, 11] }; // Am・Em はカノン用（§16）
   /** 基本形の和音（根音を base 以上の最初の音に置く） */
   function triad(name, base) {
     const pcs = CHORD_PC[name];
@@ -405,6 +405,20 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   const KAERU_OPTS = { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] };
   const MARY_OPTS = { fillsBars: [2, 4, 8], chuckFrom: 5, arpBars: [4, 8] }; // 6小節（ミミミミ）は のばす音が無いので合いの手なし
 
+  // ---- よろこびの歌・ジングルベル・カノン（仕様 §16） ----
+  const B4 = 71, C5 = 72, D5 = 74, E5 = 76;
+  const JOY_A = [[[E4, 1], [E4, 1], [F4, 1], [G4, 1]], [[G4, 1], [F4, 1], [E4, 1], [D4, 1]], [[C4, 1], [C4, 1], [D4, 1], [E4, 1]]];
+  const JOY_MELODY = JOY_A.concat([[[E4, 1.5], [D4, 0.5], [D4, 2]]], JOY_A, [[[D4, 1.5], [C4, 0.5], [C4, 2]]]);
+  const JOY_CHORDS = [['C', 'F'], ['G', 'C'], ['C', 'G'], ['C', 'G'], ['C', 'F'], ['G', 'C'], ['C', 'G'], ['G', 'C']];
+  const JINGLE_A = [[[E4, 1], [E4, 1], [E4, 2]], [[E4, 1], [E4, 1], [E4, 2]], [[E4, 1], [G4, 1], [C4, 1.5], [D4, 0.5]], [[E4, 4]],
+    [[F4, 1], [F4, 1], [F4, 1.5], [F4, 0.5]], [[F4, 1], [E4, 1], [E4, 1], [E4, 0.5], [E4, 0.5]]];
+  const JINGLE_MELODY = JINGLE_A.concat([[[E4, 1], [D4, 1], [D4, 1], [E4, 1]], [[D4, 2], [G4, 2]]], JINGLE_A, [[[G4, 1], [G4, 1], [F4, 1], [D4, 1]], [[C4, 4]]]);
+  const JINGLE_CA = [['C', 'C'], ['C', 'C'], ['C', 'C'], ['C', 'C'], ['F', 'F'], ['F', 'C']];
+  const JINGLE_CHORDS = JINGLE_CA.concat([['C', 'G'], ['G', 'G']], JINGLE_CA, [['G', 'G'], ['C', 'C']]);
+  const CANON_MELODY = [[[E5, 2], [D5, 2]], [[C5, 2], [B4, 2]], [[A4, 2], [G4, 2]], [[A4, 2], [B4, 2]], [[C5, 2], [B4, 2]], [[A4, 2], [G4, 2]], [[F4, 2], [E4, 2]], [[F4, 2], [D4, 2]]]; // 最後は原曲（ニ長調）の E をハ長調に移した D4（仕様レビュー 中2〔聞いて確かめる〕）
+  const CANON_C = [['C', 'G'], ['Am', 'Em'], ['F', 'C'], ['F', 'G']];
+  const CANON_CHORDS = CANON_C.concat(CANON_C);
+
   const SONGS = [
     { id: 'kirakira', title: 'きらきら星', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 12, ready: true,
       melody: KIRA_MELODY, chords: KIRA_CHORDS,
@@ -413,11 +427,14 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       melody: KAERU_MELODY, chords: KAERU_CHORDS, parts: arrange(KAERU_MELODY, KAERU_CHORDS, KAERU_OPTS) },
     { id: 'mary', title: 'メリーさんの羊', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
       melody: MARY_MELODY, chords: MARY_CHORDS, parts: arrange(MARY_MELODY, MARY_CHORDS, MARY_OPTS) },
-    // 以下は準備中（仕様 D4。聞いて確かめてもらってから足す）
-    { id: 'joy', title: 'よろこびの歌', genre: 'クラシック', ready: false },
-    { id: 'canon', title: 'カノン', genre: 'クラシック', ready: false },
+    { id: 'joy', title: 'よろこびの歌', genre: 'クラシック', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: JOY_MELODY, chords: JOY_CHORDS, parts: arrange(JOY_MELODY, JOY_CHORDS, { fillsBars: [4, 8], chuckFrom: 5, arpBars: [4, 8] }) },
+    { id: 'canon', title: 'カノン', genre: 'クラシック', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: CANON_MELODY, chords: CANON_CHORDS, parts: arrange(CANON_MELODY, CANON_CHORDS, { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] }) },
+    // 以下は準備中（仕様 D4・§16。旋律の確認・3拍子の対応がまだ）
     { id: 'tengoku', title: '天国と地獄', genre: 'クラシック', ready: false },
-    { id: 'jingle', title: 'ジングルベル', genre: '季節', ready: false },
+    { id: 'jingle', title: 'ジングルベル', genre: '季節', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 16, ready: true,
+      melody: JINGLE_MELODY, chords: JINGLE_CHORDS, parts: arrange(JINGLE_MELODY, JINGLE_CHORDS, { fillsBars: [2, 4, 8, 10, 12, 16], chuckFrom: 9, arpBars: [4, 8, 12, 16] }) },
     { id: 'silent', title: 'きよしこの夜', genre: '季節', ready: false },
     { id: 'shogatsu', title: 'お正月', genre: '季節', ready: false },
   ];
@@ -533,7 +550,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   const G = isNode ? require('./songs.js') : root.GSONGS;
   const J = isNode ? require('./judge.js') : root.GJUDGE;
 
-  const ENGINE_VER = 3; // 2: 役割（meta.roles）を入れた（仕様 §14）。3: かえるの合唱・メリーさんの羊（§15。古い画面に読み直しを出す）
+  const ENGINE_VER = 4; // 2: 役割（meta.roles）を入れた（仕様 §14）。3: かえるの合唱・メリーさんの羊（§15。古い画面に読み直しを出す） 4: よろこびの歌・ジングルベル・カノン（§16）
   const MIN_PLAYERS = 1, MAX_PLAYERS = 8;
   // TUNE: 音合わせ、DRAW: 抽選、TRIAL: 試し弾き（画面の残り10秒は TRIAL_SHOW から）、LEAD: play の始まり→演奏の始まり S、
   // TAIL: 曲の終わり→play の締め切り、WAIT: 結果を待つ、BEEP0: 音合わせの最初のピッ

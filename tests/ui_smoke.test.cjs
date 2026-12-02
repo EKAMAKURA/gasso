@@ -152,12 +152,19 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     // 待合室: 曲えらび（準備中は選べない）
     await until(() => users.every((u) => has(u, /待合室/) && has(u, /メンバー 2人/)), '待合室に2人');
     btn(users[0], /^クラシック$/).fire('click');
-    assert.ok(anyBtn(users[0], /カノン/).disabled && has(users[0], /準備中/), '準備中の曲は押せない');
+    assert.ok(anyBtn(users[0], /天国と地獄/).disabled && has(users[0], /準備中/), '準備中の曲は押せない');
     btn(users[0], /^おまかせ$/).fire('click');
     btn(users[0], /遊べる曲からくじで/).fire('click');
     await until(() => server().settings && server().settings.song === 'random', 'おまかせ');
     btn(users[0], /^童謡$/).fire('click');
     for (const t of [/かえるの合唱.*100 BPM・8小節/, /メリーさんの羊.*100 BPM・8小節/]) { const b = anyBtn(users[0], t); assert.ok(b && !b.disabled, '§15 の2曲は選べる ' + t); }
+    btn(users[0], /^クラシック$/).fire('click');
+    for (const t of [/よろこびの歌.*8小節/, /カノン.*8小節/]) { const b = anyBtn(users[0], t); assert.ok(b && !b.disabled, '§16 の曲は選べる ' + t); }
+    btn(users[0], /^季節$/).fire('click');
+    { const b = anyBtn(users[0], /ジングルベル.*16小節/); assert.ok(b && !b.disabled, '§16 ジングルベルは選べる'); }
+    btn(users[0], /ジングルベル/).fire('click');
+    await until(() => server().settings && server().settings.song === 'jingle', 'ジングルベルを選べた（実装レビュー 低4）');
+    btn(users[0], /^童謡$/).fire('click');
     btn(users[0], /かえるの合唱/).fire('click');
     await until(() => server().settings && server().settings.song === 'kaeru', 'かえるの合唱を選べた');
     btn(users[0], /きらきら星/).fire('click');

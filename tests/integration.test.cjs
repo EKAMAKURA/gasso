@@ -70,6 +70,20 @@ test('8小節の曲（かえるの合唱・§15）を2人で最後まで通す',
   await G.Actions.abort(db, table.id);
 });
 
+test('16小節の曲（ジングルベル・§16）を3人で最後まで通す（実装レビュー 低1）', async () => {
+  const db = client();
+  await G.Actions.setSong(db, 'jingle');
+  const on = people(3);
+  const tid = await G.Actions.start(db, tree(), on, 'p0', lcg(7), NOW);
+  assert.ok(tid);
+  assert.equal(view().table.meta.song, 'jingle');
+  const { table, st } = await playThrough(db, perfect);
+  assert.equal(st.result.rate, 100);
+  assert.deepEqual(st.result.per.map((x) => x.c && x.c.n), on.map((p) => nOf('jingle', st.role[p.pid])));
+  assert.equal(st.times.end - st.times.S0, 64 * 600, '64拍');
+  await G.Actions.abort(db, table.id);
+});
+
 for (const n of [1, 3, 8]) {
   test(n + '人で通し → 殿堂 → もう1回（音合わせを飛ばし、親を引き継ぐ）', async () => {
     const db = client();
@@ -79,7 +93,8 @@ for (const n of [1, 3, 8]) {
     const tid = await G.Actions.start(db, tree(), on, host, lcg(n), NOW);
     assert.ok(tid);
     let { table, st } = view();
-    assert.equal(table.meta.host, host); assert.equal(table.meta.song, 'kirakira');
+    assert.equal(table.meta.host, host); assert.ok(S.readySongs().some((x) => x.id === table.meta.song), 'おまかせは遊べる曲から');
+    const song = table.meta.song;
     assert.equal(table.meta.tune, n > 1, '1人は音合わせなし');
     assert.equal(st.phase, n > 1 ? 'tune' : 'draw');
     assert.equal(new Set(table.meta.inst).size, Math.min(n, 6));
@@ -90,7 +105,7 @@ for (const n of [1, 3, 8]) {
       if (p === 'p1') { const k = nOf(tb.meta.song, s.role[p]); return { p: k - Math.floor(k / 2), o: 0, m: Math.floor(k / 2), x: 0 }; }
       return null;
     }));
-    const k1 = n > 1 ? nOf('kirakira', st.role.p1) : 0;
+    const k1 = n > 1 ? nOf(song, st.role.p1) : 0;
     const expect = n > 1 ? Math.floor(((1 + (k1 - Math.floor(k1 / 2)) / k1) / 2) * 100 + 1e-9) : 100;
     assert.equal(st.result.rate, expect, '一致率（記録のある人だけ）');
     assert.equal(st.result.per.filter((x) => x.c).length, Math.min(n, 2));
@@ -108,7 +123,7 @@ for (const n of [1, 3, 8]) {
     const v = view();
     assert.equal(v.table.meta.host, host, 'もう1回は前の親を引き継ぐ');
     assert.equal(v.table.meta.tune, false); assert.equal(v.st.phase, 'draw');
-    assert.equal(v.table.meta.song, 'kirakira');
+    assert.equal(v.table.meta.song, song, 'もう1回は同じ曲');
     await G.Actions.abort(db, t2);
   });
 }
@@ -187,8 +202,8 @@ test('ルール: 決まっていない場所・形の違う記録は拒否', asy
   await assert.rejects(db.put('tables/zz3/meta', mt({ tune: 'yes' })), F.DeniedError);
   await assert.rejects(G.Actions.start(db, Object.assign({}, tree(), { current: null }), people(9), 'p0', lcg(1), NOW), /8人まで/);
   // 殿堂: 曲・pass の不一致、current の tid と違う名前
-  const h = { tid, song: 'kirakira', rate: 85, pass: true, names: { 0: 'ひと0' }, t: SV };
-  await assert.rejects(db.put('hall/' + tid, Object.assign({}, h, { song: 'kaeru' })), F.DeniedError, '曲が違う');
+  const h = { tid, song: table.meta.song, rate: 85, pass: true, names: { 0: 'ひと0' }, t: SV };
+  await assert.rejects(db.put('hall/' + tid, Object.assign({}, h, { song: S.readySongs().find((x) => x.id !== table.meta.song).id })), F.DeniedError, '曲が違う');
   await assert.rejects(db.put('hall/' + tid, Object.assign({}, h, { pass: false })), F.DeniedError, 'pass が rate と合わない');
   await assert.rejects(db.put('hall/' + tid, Object.assign({}, h, { rate: 101, pass: true })), F.DeniedError);
   await assert.rejects(db.put('hall/' + tid, Object.assign({}, h, { names: { 8: 'x' } })), F.DeniedError);
