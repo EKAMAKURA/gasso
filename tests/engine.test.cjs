@@ -26,6 +26,7 @@ test('本番の時刻: S＝t0＋5000、カウント4拍、曲の終わり', () =
   const p = E.playTimes(song, 0);
   assert.deepEqual(p, { beat: 600, S: 5000, S0: 7400, end: 7400 + 48 * 600 });
   assert.deepEqual(E.playTimes(G.songById('kaeru'), 0), { beat: 600, S: 5000, S0: 7400, end: 7400 + 32 * 600 }, '8小節の曲（§15）');
+  assert.deepEqual(E.playTimes(G.songById('silent'), 0), { beat: 600, S: 5000, S0: 6800, end: 6800 + 72 * 600 }, '3拍子・カウント3拍（§17）');
 });
 
 test('場面の並び（tune あり・なし）と締め切り', () => {

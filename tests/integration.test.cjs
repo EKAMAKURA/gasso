@@ -84,6 +84,20 @@ test('16小節の曲（ジングルベル・§16）を3人で最後まで通す�
   await G.Actions.abort(db, table.id);
 });
 
+test('3拍子の曲（きよしこの夜・§17）を2人で最後まで通す', async () => {
+  const db = client();
+  await G.Actions.setSong(db, 'silent');
+  const on = people(2);
+  const tid = await G.Actions.start(db, tree(), on, 'p0', lcg(11), NOW);
+  assert.ok(tid);
+  assert.equal(view().table.meta.song, 'silent');
+  const { table, st } = await playThrough(db, perfect);
+  assert.equal(st.result.rate, 100);
+  assert.deepEqual(st.result.per.map((x) => x.c && x.c.n), on.map((p) => nOf('silent', st.role[p.pid])));
+  assert.equal(st.times.end - st.times.S0, 72 * 600, '72拍'); assert.equal(st.times.S0 - st.times.S, 3 * 600, 'カウント3拍');
+  await G.Actions.abort(db, table.id);
+});
+
 for (const n of [1, 3, 8]) {
   test(n + '人で通し → 殿堂 → もう1回（音合わせを飛ばし、親を引き継ぐ）', async () => {
     const db = client();

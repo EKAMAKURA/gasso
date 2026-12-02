@@ -164,6 +164,9 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     { const b = anyBtn(users[0], /ジングルベル.*16小節/); assert.ok(b && !b.disabled, '§16 ジングルベルは選べる'); }
     btn(users[0], /ジングルベル/).fire('click');
     await until(() => server().settings && server().settings.song === 'jingle', 'ジングルベルを選べた（実装レビュー 低4）');
+    { const b = anyBtn(users[0], /きよしこの夜.*24小節/); assert.ok(b && !b.disabled, '§17 きよしこの夜は選べる'); }
+    btn(users[0], /きよしこの夜/).fire('click');
+    await until(() => server().settings && server().settings.song === 'silent', 'きよしこの夜を選べた');
     btn(users[0], /^童謡$/).fire('click');
     btn(users[0], /かえるの合唱/).fire('click');
     await until(() => server().settings && server().settings.song === 'kaeru', 'かえるの合唱を選べた');

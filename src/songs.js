@@ -19,7 +19,7 @@
   const ROLES = [
     { id: 'melody', name: '旋律', stars: 3, desc: 'メロディを弾く' },
     { id: 'bass', name: 'ベース', stars: 1, desc: 'コードの根音を支える' },
-    { id: 'percussion', name: 'リズム', stars: 1, desc: '拍をきざむ（ドン・タン）' },
+    { id: 'percussion', name: 'リズム', stars: 1, desc: '太鼓で拍をきざむ' },
     { id: 'guitar', name: 'ギター', stars: 2, desc: 'コードをジャーンと鳴らす' },
     { id: 'harmony', name: 'ハモリ', stars: 3, desc: 'メロディの下でハモる' },
     { id: 'fills', name: '合いの手', stars: 2, desc: '決めどころで「パパパーン」' },
@@ -74,46 +74,60 @@
   }
 
   /**
-   * メロディ（小節ごとに [音, 拍]…）とコード（小節ごとに2拍ずつ2つ）から6パートを作る（原本 §4 のきらきら星の配置）
-   * 役割ごとのパート { melody, harmony, fills, guitar, bass, percussion } を返す。opts: { fillsBars:[小節番号(1から)], chuckFrom: 小節, arpBars:[] }
+   * メロディ（小節ごとに [音, 拍]…。小節をまたぐ音は始まる小節に書き、続く小節は空。§17）とコード（小節ごとの配列。1小節を等分: 4拍子は2拍ずつ2つ、3拍子は1つ）から6パートを作る（原本 §4 のきらきら星の配置）
+   * 役割ごとのパート { melody, harmony, fills, guitar, bass, percussion } を返す。opts: { beatsPerBar: 4|3（省略は4）, fillsBars:[小節番号(1から)], chuckFrom: 小節, arpBars:[] }
    */
   function arrange(melody, chords, opts) {
-    const bars = melody.length;
+    const bars = melody.length, bpb = opts.beatsPerBar || 4; // 拍子（4 か 3。仕様 §17）
     const melodyP = [], harmony = [], fills = [], guitar = [], bass = [], percussion = [];
-    const chordAt = (bar, half) => chords[bar][half];
-    melody.forEach((notes, b) => {
-      let t = b * 4;
-      for (const [m, d] of notes) { melodyP.push({ t, dur: d, midi: m }); t += d; }
+    const slotLen = (b) => bpb / chords[b].length; // コード1つの長さ（4拍子は2拍、3拍子は3拍）
+    const lastChord = (b) => chords[b][chords[b].length - 1];
+    let t0 = 0;
+    melody.forEach((notes) => { // 小節をまたいでのばす音（§17 のきよしこの夜の最後）があるので、時刻は続けて数える
+      for (const [m, d] of notes) { melodyP.push({ t: t0, dur: d, midi: m }); t0 += d; }
     });
-    // ハモリ: 全部の小節で、2拍ごとにその頭の音の3度下か6度下（原本 §4。その2拍のコードの音になる方。3度下を先に、どちらでもなければ3度下）を2拍（U7: 旋律は旋律担当だけ）
+    if (t0 !== bars * bpb) throw new Error('旋律の拍の合計が小節数×拍子と合わない: ' + t0 + ' / ' + bars * bpb); // 実装レビュー 低3
+    // ハモリ: 全部の小節で、コードごとにその頭の音の3度下か6度下（原本 §4。そのコードの音になる方。3度下を先に、どちらでもなければ3度下）をコードの長さ（U7: 旋律は旋律担当だけ）
     for (let b = 0; b < bars; b++) {
-      for (const h of [0, 2]) {
-        const head = melodyP.find((x) => x.t === b * 4 + h) || melodyP.filter((x) => x.t < b * 4 + h).pop();
-        const pcs = CHORD_PC[chordAt(b, h / 2)], d3 = diatonicDown(head.midi, 3), d6 = diatonicDown(head.midi, 6);
-        harmony.push({ t: b * 4 + h, dur: 2, midi: pcs.includes(d3 % 12) || !pcs.includes(d6 % 12) ? d3 : d6 });
-      }
+      chords[b].forEach((name, k) => {
+        const at = b * bpb + k * slotLen(b);
+        const head = melodyP.find((x) => x.t === at) || melodyP.filter((x) => x.t < at).pop();
+        const pcs = CHORD_PC[name], d3 = diatonicDown(head.midi, 3), d6 = diatonicDown(head.midi, 6);
+        harmony.push({ t: at, dur: slotLen(b), midi: pcs.includes(d3 % 12) || !pcs.includes(d6 % 12) ? d3 : d6 });
+      });
     }
-    // 合いの手: 指定の小節の3拍目から「パパパーン」（その2拍のコードの音。根音を G4〜F5 に置く）
+    // 合いの手: 指定の小節の終わり2拍で「パパパーン」（最後のコードの音。根音を G4〜F5 に置く）。4拍子は3拍目から、3拍子は2拍目から
     for (const bn of opts.fillsBars) {
-      const b = bn - 1, ch = triad(chordAt(b, 1), 67);
-      const t = b * 4 + 2;
+      const b = bn - 1, ch = triad(lastChord(b), 67);
+      const t = b * bpb + bpb - 2;
       fills.push({ t, dur: 0.5, midi: ch[0] }, { t: t + 0.5, dur: 0.5, midi: ch[1] }, { t: t + 1, dur: 1, midi: ch[2] });
     }
-    // ギター: 1拍目 ジャーン（低め）・3拍目 ジャーン（高め）、chuckFrom 小節から2・4拍目にチャッ、arpBars の4.5拍目にアルペジオの1音
+    // ギター（4拍子）: 1拍目 ジャーン（低め）・3拍目 ジャーン（高め）、chuckFrom 小節から2・4拍目にチャッ、arpBars の4.5拍目にアルペジオの1音
+    // ギター（3拍子）: 1拍目 ジャーン（低め、1拍）・2拍目 ジャーン（高め、2拍）、chuckFrom 小節から3拍目にチャッ、arpBars の3.5拍目にアルペジオ
     for (let b = 0; b < bars; b++) {
-      const lo = triad(chordAt(b, 0), 48), hi = triad(chordAt(b, 1), 60);
-      guitar.push({ t: b * 4, dur: 2, chord: lo, kind: 'strumLo' }, { t: b * 4 + 2, dur: 2, chord: hi, kind: 'strumHi' });
-      if (b + 1 >= opts.chuckFrom) guitar.push({ t: b * 4 + 1, dur: 0.25, chord: triad(chordAt(b, 0), 60), kind: 'chuck' }, { t: b * 4 + 3, dur: 0.25, chord: triad(chordAt(b, 1), 60), kind: 'chuck' });
-      if (opts.arpBars.includes(b + 1)) guitar.push({ t: b * 4 + 3.5, dur: 0.5, midi: triad(chordAt(b, 1), 60)[2], kind: 'arp' });
+      const c0 = chords[b][0], c1 = lastChord(b), T = b * bpb;
+      if (bpb === 4) {
+        guitar.push({ t: T, dur: 2, chord: triad(c0, 48), kind: 'strumLo' }, { t: T + 2, dur: 2, chord: triad(c1, 60), kind: 'strumHi' });
+        if (b + 1 >= opts.chuckFrom) guitar.push({ t: T + 1, dur: 0.25, chord: triad(c0, 60), kind: 'chuck' }, { t: T + 3, dur: 0.25, chord: triad(c1, 60), kind: 'chuck' });
+      } else {
+        guitar.push({ t: T, dur: 1, chord: triad(c0, 48), kind: 'strumLo' }, { t: T + 1, dur: 2, chord: triad(c1, 60), kind: 'strumHi' });
+        if (b + 1 >= opts.chuckFrom) guitar.push({ t: T + 2, dur: 0.25, chord: triad(c1, 60), kind: 'chuck' });
+      }
+      if (opts.arpBars.includes(b + 1)) guitar.push({ t: T + bpb - 0.5, dur: 0.5, midi: triad(c1, 60)[2], kind: 'arp' });
     }
     guitar.sort((a, c) => a.t - c.t);
     for (const n of guitar) n.lane = GUITAR_KINDS.indexOf(n.kind);
-    // ベース: 根音（C2〜B2）を1拍目と3拍目
-    for (let b = 0; b < bars; b++) for (const h of [0, 1]) bass.push({ t: b * 4 + h * 2, dur: 1.5, midi: triad(chordAt(b, h), 36)[0] });
-    // パーカッション: 1・3拍目バスドラム、2・4拍目スネア、最後の小節の1拍目にシンバル
+    // ベース: 根音（C2〜B2）。4拍子は1拍目と3拍目（1.5拍）、3拍子は1拍目（2.5拍）
     for (let b = 0; b < bars; b++) {
-      percussion.push({ t: b * 4, dur: 0.5, drum: 'kick' }, { t: b * 4 + 1, dur: 0.5, drum: 'snare' }, { t: b * 4 + 2, dur: 0.5, drum: 'kick' }, { t: b * 4 + 3, dur: 0.5, drum: 'snare' });
-      if (b === bars - 1) percussion.push({ t: b * 4, dur: 2, drum: 'cymbal' });
+      if (bpb === 4) for (const h of [0, 1]) bass.push({ t: b * 4 + h * 2, dur: 1.5, midi: triad(chords[b][h], 36)[0] });
+      else bass.push({ t: b * bpb, dur: 2.5, midi: triad(chords[b][0], 36)[0] });
+    }
+    // パーカッション: 4拍子は1・3拍目バスドラム、2・4拍目スネア。3拍子は1拍目バスドラム、2・3拍目ハイハット。最後の小節の1拍目にシンバル
+    for (let b = 0; b < bars; b++) {
+      const T = b * bpb;
+      if (bpb === 4) percussion.push({ t: T, dur: 0.5, drum: 'kick' }, { t: T + 1, dur: 0.5, drum: 'snare' }, { t: T + 2, dur: 0.5, drum: 'kick' }, { t: T + 3, dur: 0.5, drum: 'snare' });
+      else percussion.push({ t: T, dur: 0.5, drum: 'kick' }, { t: T + 1, dur: 0.5, drum: 'hihat' }, { t: T + 2, dur: 0.5, drum: 'hihat' });
+      if (b === bars - 1) percussion.push({ t: T, dur: 2, drum: 'cymbal' });
     }
     percussion.sort((a, c) => a.t - c.t || DRUMS.indexOf(a.drum) - DRUMS.indexOf(c.drum));
     for (const n of percussion) n.lane = DRUMS.indexOf(n.drum);
@@ -158,6 +172,14 @@
   const CANON_C = [['C', 'G'], ['Am', 'Em'], ['F', 'C'], ['F', 'G']];
   const CANON_CHORDS = CANON_C.concat(CANON_C);
 
+  // ---- きよしこの夜（3拍子。仕様 §17。最後のドは23〜24小節をのばす） ----
+  const F5 = 77;
+  const SN_A = [[G4, 1.5], [A4, 0.5], [G4, 1]];
+  const SILENT_MELODY = [SN_A, [[E4, 3]], SN_A, [[E4, 3]], [[D5, 2], [D5, 1]], [[B4, 3]], [[C5, 2], [C5, 1]], [[G4, 3]],
+    [[A4, 2], [A4, 1]], [[C5, 1.5], [B4, 0.5], [A4, 1]], SN_A, [[E4, 3]], [[A4, 2], [A4, 1]], [[C5, 1.5], [B4, 0.5], [A4, 1]], SN_A, [[E4, 3]],
+    [[D5, 2], [D5, 1]], [[F5, 1.5], [D5, 0.5], [B4, 1]], [[C5, 3]], [[E5, 3]], [[C5, 1], [G4, 1], [E4, 1]], [[G4, 1.5], [F4, 0.5], [D4, 1]], [[C4, 6]], []];
+  const SILENT_CHORDS = 'C C C C G G C C F F C C F F C C G G C C C G C C'.split(' ').map((c) => [c]);
+
   const SONGS = [
     { id: 'kirakira', title: 'きらきら星', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 12, ready: true,
       melody: KIRA_MELODY, chords: KIRA_CHORDS,
@@ -174,7 +196,8 @@
     { id: 'tengoku', title: '天国と地獄', genre: 'クラシック', ready: false },
     { id: 'jingle', title: 'ジングルベル', genre: '季節', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 16, ready: true,
       melody: JINGLE_MELODY, chords: JINGLE_CHORDS, parts: arrange(JINGLE_MELODY, JINGLE_CHORDS, { fillsBars: [2, 4, 8, 10, 12, 16], chuckFrom: 9, arpBars: [4, 8, 12, 16] }) },
-    { id: 'silent', title: 'きよしこの夜', genre: '季節', ready: false },
+    { id: 'silent', title: 'きよしこの夜', genre: '季節', bpm: 100, beatsPerBar: 3, countIn: 3, bars: 24, ready: true,
+      melody: SILENT_MELODY, chords: SILENT_CHORDS, parts: arrange(SILENT_MELODY, SILENT_CHORDS, { beatsPerBar: 3, fillsBars: [4, 8, 12, 16, 20, 24], chuckFrom: 9, arpBars: [8, 16, 24] }) },
     { id: 'shogatsu', title: 'お正月', genre: '季節', ready: false },
   ];
   const songById = (id) => SONGS.find((s) => s.id === id) || null;
