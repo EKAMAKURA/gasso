@@ -3,112 +3,924 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A0A12">
 <title>合奏しまshow</title>
 <style>
-:root { --bg: #f6f3ee; --ink: #2b2622; --sub: #7a6f66; --acc: #b8442e; }
+:root {
+  --maku: #5B0F1B; --maku2: #6B1220; --deep: #3A0A12; --gold: #E8B84A; --gold2: #9C7424; --cream: #FFF6E0; --dark: #1B1420; --dark2: #241A2B; --sub: #C9B8D4; --ink: #3A0A12;
+  --l0: #5FA8E8; --l1: #6CC68A; --l2: #E8B84A; --l3: #F0705A;
+  --head: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
-header.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e5ded5; }
-header.top a.home { text-decoration: none; font-size: 22px; }
-header.top b { font-size: 17px; }
-main { max-width: 560px; margin: 0 auto; padding: 16px; }
-.card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-label { display: block; margin: 10px 0 4px; font-size: 14px; color: var(--sub); }
-input { width: 100%; font-size: 17px; padding: 10px; border: 1px solid #d8d0c6; border-radius: 10px; }
-button { font-size: 17px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--acc); color: #fff; margin-top: 12px; width: 100%; }
-ul.online { list-style: none; padding: 0; margin: 0; }
-ul.online li { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
-ul.online li .ic { width: 32px; height: 32px; }
-.st { font-size: 13px; color: var(--sub); }
-footer { text-align: center; font-size: 12px; color: var(--sub); padding: 20px; }
+html, body { margin: 0; background: var(--deep); color: var(--cream); font-family: var(--head); -webkit-text-size-adjust: 100%; }
+body { background: repeating-linear-gradient(90deg, var(--maku) 0 22px, var(--maku2) 22px 44px); min-height: 100vh; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+header.top { max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 0; }
+header.top a.home { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold); background: var(--deep); text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+header.top b { font-weight: 900; font-size: 15px; color: var(--gold); }
+#app { max-width: 480px; margin: 0 auto; padding: 12px 12px 28px; display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 60px); }
+#app.dark { background: var(--dark); padding: 0 0 12px; gap: 0; }
+.head { font-weight: 900; line-height: 1.15; color: var(--gold); text-shadow: 0 3px 0 var(--deep); }
+.card { background: var(--cream); color: var(--ink); border: 3px solid var(--gold); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.note { font-size: 13px; font-weight: 700; color: var(--sub); line-height: 1.5; }
+.card .note { color: #7A5A4A; }
+.center { text-align: center; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn { min-height: 56px; border: 0; border-radius: 28px; background: var(--gold); color: var(--ink); font-size: 19px; font-weight: 900; box-shadow: 0 5px 0 var(--gold2); width: 100%; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold2); }
+.btn.sub { background: transparent; color: var(--gold); border: 2px solid var(--gold); box-shadow: none; min-height: 50px; font-size: 16px; }
+.link { background: none; border: 0; color: var(--sub); font-size: 13px; text-decoration: underline; padding: 10px; min-height: 44px; }
+label.field { font-size: 13px; font-weight: 700; color: var(--sub); display: block; margin-bottom: 6px; }
+input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var(--gold); background: var(--cream); color: var(--ink); font-size: 18px; padding: 0 14px; }
+.err { color: #FFB0A0; font-weight: 700; font-size: 14px; min-height: 1em; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.seg button { min-height: 44px; border-radius: 14px; border: 2px solid var(--gold); background: transparent; color: var(--gold); font-weight: 800; font-size: 14px; padding: 4px; }
+.seg button.on { background: var(--gold); color: var(--ink); }
+.songs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.songs button { min-height: 56px; border-radius: 14px; border: 2px solid var(--gold); background: var(--cream); color: var(--ink); font-weight: 800; font-size: 15px; padding: 6px; }
+.songs button.on { background: var(--gold); box-shadow: 0 4px 0 var(--gold2); }
+.songs button small { display: block; font-size: 11px; color: #7A5A4A; }
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.people li { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.people li .tag { margin-left: auto; font-size: 12px; color: #7A5A4A; }
+.ic { display: inline-block; width: 28px; height: 28px; flex: none; }
+.ic svg { width: 100%; height: 100%; }
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.icons button { background: var(--cream); border: 2px solid var(--gold2); border-radius: 14px; color: var(--ink); font-size: 11px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; }
+.icons button.on { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+.inst { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; align-items: center; justify-content: center; border: 3px solid var(--gold); background: var(--dark); }
+.inst svg { width: 60%; height: 60%; }
+.big { font-weight: 900; }
+.stars { color: var(--gold); letter-spacing: 2px; }
+.pulse { width: 120px; height: 120px; border-radius: 50%; margin: 8px auto; border: 6px solid var(--gold); background: var(--deep); transition: background .05s; }
+.pulse.on { background: var(--gold); box-shadow: 0 0 24px var(--gold); }
+.timebar { height: 8px; border-radius: 4px; background: var(--dark); overflow: hidden; }
+.timebar i { display: block; height: 8px; background: var(--gold); width: 0; }
+.pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 10px 18px; background: #0D0911; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pads button { height: 96px; border-radius: 16px; border: 4px solid var(--cream); box-shadow: 0 6px 0 #0D0911; color: var(--ink); font-weight: 900; font-size: 14px; padding: 2px; touch-action: manipulation; }
+.pads button:active { transform: translateY(3px); }
+.pads .b0, .lane .n0 { background: var(--l0); } .pads .b1, .lane .n1 { background: var(--l1); } .pads .b2, .lane .n2 { background: var(--l2); } .pads .b3, .lane .n3 { background: var(--l3); }
+.stage { position: relative; height: 52vh; min-height: 300px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; }
+.lane { position: relative; background: var(--dark2); border-left: 1px solid #3A2C44; }
+.lane:nth-child(even) { background: #1F1626; }
+.lane .num { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--sub); }
+.lane i { position: absolute; left: 10%; right: 10%; height: 24px; margin-top: -12px; border-radius: 12px; border: 3px solid var(--cream); display: none; }
+.lane i.miss { opacity: .35; }
+.jline { position: absolute; left: 0; right: 0; top: 85%; height: 6px; margin-top: -3px; background: var(--cream); box-shadow: 0 0 14px var(--gold); }
+.jtext { position: absolute; left: 0; right: 0; top: 28%; text-align: center; font-size: 36px; font-weight: 900; color: var(--gold); text-shadow: 0 4px 0 var(--deep); pointer-events: none; }
+.rate { position: absolute; right: 10px; top: 8px; text-align: right; font-size: 12px; color: var(--sub); }
+.rate b { display: block; font-size: 24px; color: var(--cream); }
+.ptop { background: var(--deep); border-bottom: 4px solid var(--gold); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.overlay { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 28px; font-weight: 900; color: var(--cream); text-shadow: 0 3px 0 #000; pointer-events: none; }
+.res { display: flex; flex-direction: column; gap: 6px; }
+.res .r { display: flex; align-items: center; gap: 8px; background: #F5E6C0; border-radius: 12px; padding: 8px 12px; font-weight: 700; color: var(--ink); }
+.res .r .p { margin-left: auto; font-weight: 900; }
+.awards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.awards div { background: #F5E6C0; color: var(--ink); border-radius: 12px; padding: 8px; text-align: center; font-size: 13px; font-weight: 700; }
+.awards b { display: block; color: #9C3020; font-size: 12px; }
+.over { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px; background: var(--gold); color: var(--ink); font-weight: 900; text-align: center; z-index: 10; border: 0; width: 100%; font-size: 16px; min-height: 52px; }
+.confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 5; pointer-events: none; animation: fall 3s linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--cream); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; display: none; z-index: 20; max-width: 90%; }
+#toast.show { display: block; } #toast.bad { background: #F0705A; }
+#conn { font-size: 11px; color: var(--sub); text-align: center; }
 </style>
 </head>
 <body>
-<header class="top"><a class="home" href="/" title="ホームへ">🏠</a><b>🎺 合奏しまshow</b><span class="st" id="st"></span></header>
-<main id="app"></main>
-<footer id="ver"></footer>
+<header class="top"><a class="home" href="/" title="ホームへ" aria-label="ホームに戻る">🏠</a><b>🎺 合奏しまshow</b><span style="width:44px"></span></header>
+<div id="app"></div>
+<div id="toast"></div>
 <script>/*__ICONS__*/</script>
 <script>/*__FAMNET__*/</script>
+<script>/*__SONGS__*/</script>
+<script>/*__JUDGE__*/</script>
+<script>/*__ENGINE__*/</script>
+<script>/*__AUDIO__*/</script>
 <script>/*__GAME__*/</script>
 <script>
 (function () {
   'use strict';
-  // 雛形: 名前と合言葉（全ゲーム共通）→ ロビー（いま開いている家族の一覧）。ゲーム本体はここから作る。
+  // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v0.1.0';
-  const F = window.FAMNET, G = window.GAME, ICONS = window.TU_ICONS || [];
-  const LS = { pid: 'tu.pid', name: 'tu.name', icon: 'tu.icon', pass: 'tu.pass' }; // 全ゲーム共通
-  const S = { db: null, tree: null, offset: 0 };
+  const VERSION = 'v1.0.0';
+  // =====================
+  const F = window.FAMNET, E = window.GEN, G = window.GAME, SG = window.GSONGS, J = window.GJUDGE, AU = window.GAU;
+  const ICONS = window.TU_ICONS || [];
+  const PASS_MIN = 12;
+  const LS = { pid: 'tu.pid', name: 'tu.name', icon: 'tu.icon', pass: 'tu.pass', lat: 'gasso.lat' }; // 名前・アイコン・合言葉は全ゲーム共通
+  const T = E.T;
+  const LAT_MIN = -300, LAT_MAX = 300, LAT_STEP = 10;
+  const FALL_BEATS = 2; // 音符が判定ラインまで落ちる拍数〔遊んでから調整〕
+  const LINE = 0.85; // 判定ラインの高さ（上から）
   const app = document.getElementById('app');
-  document.getElementById('ver').textContent = VERSION;
+  const params = new URLSearchParams(location.search);
+  const perfNow = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
+  // ---- 小道具 ----
   function h(tag, attrs) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'text') e.textContent = v;
-      else if (k === 'class') e.className = v;
-      else e.setAttribute(k, v);
+    const el = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
     }
-    for (const c of Array.prototype.slice.call(arguments, 2)) if (c != null) e.append(c);
-    return e;
+    for (let i = 2; i < arguments.length; i++) {
+      const c = arguments[i];
+      if (c == null || c === false) continue;
+      (Array.isArray(c) ? c : [c]).forEach((x) => x != null && x !== false && el.append(x.nodeType ? x : document.createTextNode(String(x))));
+    }
+    return el;
   }
-  const status = (t) => { document.getElementById('st').textContent = t; };
+  const put = (el, ...xs) => { el.append(...xs.flat().filter((x) => x != null && x !== false)); return el; };
+  const iconById = (id) => ICONS.find((x) => x.id === id) || null;
+  function iconEl(id, size) {
+    const ic = iconById(id);
+    const el = h('span', { class: 'ic' });
+    el.style.width = el.style.height = (size || 28) + 'px';
+    if (ic) el.innerHTML = ic.svg; // 自前の定数 SVG のみ
+    return el;
+  }
+  // 楽器の絵（自前の定数 SVG。色は楽器の色）
+  const INST_SVG = {
+    piano: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9"/><path d="M3 14h18"/></svg>',
+    violin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v6"/><path d="M9 9c-3 1-3 5 0 6-3 1-3 6 3 7 6-1 6-6 3-7 3-1 3-5 0-6z"/><path d="M4 20L20 6"/></svg>',
+    trumpet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12h12l6-5v10l-6-5"/><path d="M6 12v4M9 12v4M12 12v4"/></svg>',
+    guitar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="16" r="5"/><path d="M11 13l9-9M18 2l4 4"/><circle cx="8" cy="16" r="1.5"/></svg>',
+    bass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 21c-3-2-2-6 1-7l2-1 8-11"/><path d="M15 3l4 3"/><path d="M5 17l3 3"/></svg>',
+    percussion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M6 2l5 6M18 2l-5 6"/></svg>',
+  };
+  function instEl(id, size) {
+    const x = SG.instById(id);
+    const el = h('span', { class: 'inst' });
+    if (size) { el.style.width = el.style.height = size + 'px'; }
+    el.style.color = x ? x.color : '#fff';
+    el.innerHTML = INST_SVG[id] || '';
+    return el;
+  }
+  const instName = (id) => (SG.instById(id) || { name: '？' }).name;
+  const starsOf = (id) => '★'.repeat((SG.instById(id) || { stars: 0 }).stars);
+  let toastTimer;
+  function toast(msg, bad) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, bad ? 6000 : 2500);
+  }
+  function fail(e) { console.error(e); toast('エラー: ' + (e && e.message ? e.message : e), true); }
+  const isLocal = (host) => host === 'localhost' || host === '127.0.0.1';
+  function resolveDbUrl() {
+    const o = params.get('db');
+    if (o) {
+      let ok = false;
+      try { ok = isLocal(location.hostname) && isLocal(new URL(o).hostname); } catch (e) { ok = false; }
+      if (ok) return o;
+      console.warn('?db= は localhost でのみ有効です。無視しました');
+    }
+    return DB_URL;
+  }
   function pid() {
     let p = localStorage.getItem(LS.pid);
     if (!p) { const a = new Uint32Array(3); crypto.getRandomValues(a); p = 'p' + Array.from(a, (x) => x.toString(36)).join(''); localStorage.setItem(LS.pid, p); }
     return p;
   }
-  const iconSvg = (id) => { const i = ICONS.find((x) => x.id === id); return i ? i.svg : ''; };
+  function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+  // 試験用: localhost で ?seed= を付けたときだけ、くじの乱数を固定する（本番では効かない）
+  const seedParam = params.get('seed');
+  const lotRnd = seedParam && isLocal(location.hostname) ? (() => { let x = Number(seedParam) >>> 0; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; })() : rnd;
+  const clampLat = (v) => Math.max(LAT_MIN, Math.min(LAT_MAX, Math.round((Number(v) || 0) / LAT_STEP) * LAT_STEP));
 
-  function profile() {
-    const name = h('input', { maxlength: 12, value: localStorage.getItem(LS.name) || '' });
-    const pass = h('input', { type: 'password', value: localStorage.getItem(LS.pass) || '' });
-    app.replaceChildren(h('div', { class: 'card' },
-      h('label', { text: '名前' }), name,
-      h('label', { text: '家族の合言葉' }), pass,
-      h('button', { text: 'はじめる', onclick: () => {
-        if (!name.value.trim() || !pass.value.trim()) return;
-        localStorage.setItem(LS.name, name.value.trim()); localStorage.setItem(LS.pass, pass.value.trim());
-        connect();
-      } })));
+  // ---- 状態 ----
+  const S = {
+    me: pid(), name: localStorage.getItem(LS.name) || '', icon: localStorage.getItem(LS.icon) || '', pass: localStorage.getItem(LS.pass) || '',
+    lat: clampLat(localStorage.getItem(LS.lat)),
+    db: null, tree: null, offset: 0, rtt: Infinity, conn: 'connecting',
+    view: { table: null, st: null, verMismatch: false },
+    busy: {}, screenKey: '', update: null, tick: null, frame: null, joinMsg: '', editing: false, page: null, genre: SG.GENRES[0],
+    accomp: null, played: {}, plays: {}, phaseKey: '', toTries: {},
+  };
+  if (!iconById(S.icon) && ICONS.length) { S.icon = ICONS[Math.floor(Math.random() * ICONS.length)].id; localStorage.setItem(LS.icon, S.icon); }
+  if (location.hash.length > 1) {
+    let p = '';
+    try { p = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { S.joinMsg = '招待リンクが壊れています'; }
+    if (p && p.length >= PASS_MIN) { localStorage.setItem(LS.pass, p); S.pass = p; }
+    history.replaceState(null, '', location.pathname + location.search);
   }
+  const serverNow = () => Date.now() + S.offset;
 
-  async function connect() {
-    const fk = await F.familyKey(localStorage.getItem(LS.pass));
-    S.db = new F.DbClient(DB_URL, fk + '/' + G.ID);
-    S.db.listen((tree) => { S.tree = tree; render(); }, (st) => status(st === 'connected' ? '' : st === 'denied' ? '合言葉が違うか、ルールが未設定' : 'つなぎ直し中…'));
-    beat(); setInterval(beat, 15000); setInterval(render, 5000); // 抜けた人を一覧から外す
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.db.ensureOpen(30000); beat(); } });
-    render();
-  }
-
-  async function beat() {
-    const v = { name: localStorage.getItem(LS.name), lastSeen: F.SERVER_TIME };
-    const icon = localStorage.getItem(LS.icon); if (icon) v.icon = icon;
+  // ======== 音（Web Audio。iPhone は最初のタップで有効にする。仕様 §7） ========
+  let AC = null, bus = null, accBus = null, silentTried = false;
+  function audio() {
     try {
-      const t0 = Date.now();
-      const saved = await S.db.put('presence/' + pid(), v);
-      if (saved && typeof saved.lastSeen === 'number') S.offset = saved.lastSeen - (t0 + Date.now()) / 2; // サーバー時刻とのずれ
-    } catch (e) {
-      if (e instanceof F.DeniedError) status('書き込みが拒否されました（Firebase のルールを貼り直してください）');
-      else console.warn('presence', e);
-    }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!AC) {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { console.warn('audioSession', e); } // 消音スイッチでも鳴らす試み〔iPhone で要確認〕
+        AC = new Ctx();
+      }
+      if (AC.state === 'closed') { AC = new Ctx(); bus = accBus = null; } // 閉じられたら作り直す
+      if (AC.state !== 'running') { // suspended・interrupted（iPhone の着信・スリープのあと）
+        const r = AC.resume();
+        if (r && r.catch) r.catch((e) => console.warn('音を再開できません', e));
+      }
+      return AC;
+    } catch (e) { console.warn('音を出せません', e); return null; }
   }
+  const audioReady = () => !!(AC && AC.state === 'running');
+  /** 無音の WAV を一度鳴らす（iPhone の消音スイッチを回避する試み〔iPhone で要確認〕） */
+  function silentOnce() {
+    if (silentTried || typeof Audio === 'undefined') return;
+    silentTried = true;
+    try {
+      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');
+      const r = a.play(); if (r && r.catch) r.catch((e) => console.warn('無音の再生', e));
+    } catch (e) { console.warn('無音の再生', e); }
+  }
+  for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { audio(); silentOnce(); if (S.update) S.update(); }, { passive: true });
+  /** 音を通す部品（acc: 伴奏用）。止めるときは外して作り直す（D14） */
+  function busOf(acc) {
+    const ac = audio(); if (!ac) return null;
+    if (acc) { if (!accBus) { accBus = ac.createGain(); accBus.connect(ac.destination); } return accBus; }
+    if (!bus) { bus = ac.createGain(); bus.connect(ac.destination); } return bus;
+  }
+  function killSounds(accOnly) {
+    for (const b of accOnly ? [accBus] : [bus, accBus]) if (b) { try { b.disconnect(); } catch (e) { console.warn('音を止める', e); } }
+    accBus = null; if (!accOnly) bus = null;
+  }
+  /** サーバー時刻 serverT の音を、この端末のずらし（+ がおそく）を入れた AudioContext の時刻に。遅れすぎたら null */
+  function ctxAt(serverT, lateOk) {
+    if (!audioReady()) return null;
+    return AU.toCtxTime(serverT + S.lat, serverNow(), AC.currentTime, lateOk == null ? 0 : lateOk);
+  }
+  function sfxAt(serverT, kind, lateOk, a, b) {
+    const w = ctxAt(serverT, lateOk); if (w == null) return false;
+    try { AU.SFX[kind](AC, busOf(false), w, a, b); } catch (e) { console.warn('音の合成', e); return false; }
+    return true;
+  }
+
+  // ======== 画面の切り替え ========
+  function show(key, build) {
+    if (key === S.screenKey) { if (S.update) S.update(); return; }
+    S.screenKey = key; S.tick = null; S.frame = null;
+    app.replaceChildren(); app.className = '';
+    window.scrollTo && window.scrollTo(0, 0);
+    S.update = build(app) || null;
+    if (S.update) S.update();
+  }
+  async function act(fn, key) {
+    key = key || 'main';
+    if (S.busy[key]) return;
+    S.busy[key] = true;
+    try { return await fn(); } catch (e) { fail(e); } finally { S.busy[key] = false; }
+  }
+  function connText() {
+    const m = { connecting: 'つないでいます…', connected: 'つながっています', reconnecting: 'つなぎ直しています…', error: '通信エラー' };
+    return (m[S.conn] || '') + ' · ' + VERSION;
+  }
+  const connLine = () => h('div', { id: 'conn', text: connText() });
+  const nameOf = (st, p) => (p === S.me ? 'あなた' : String(st.names[p] || '？'));
+  const online = () => F.onlinePlayers(S.tree, Date.now(), S.offset);
+  const onlineWithMe = () => { const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon }); return on; };
+  const songTitle = (id) => (SG.songById(id) || { title: '？' }).title;
+  const isPlayer = (st) => !!(st && st.P.includes(S.me));
+  const isSpeaker = (table) => table.meta.host === S.me || S.accomp === table.id; // D1 の切り替えはそのゲームのあいだだけ
+  /** 時刻の補正を固定する間（D10） */
+  const offsetLocked = () => { const st = S.view.st; return !!(st && !st.stopped && isPlayer(st) && ['tune', 'draw', 'trial', 'play'].includes(st.phase)); };
 
   function render() {
-    const online = F.onlinePlayers(S.tree, Date.now(), S.offset);
-    const list = h('ul', { class: 'online' });
-    for (const p of online) {
-      const ic = h('span', { class: 'ic' }); ic.innerHTML = iconSvg(p.icon);
-      list.append(h('li', null, ic, h('span', { text: p.name + (p.pid === pid() ? '（あなた）' : '') })));
-    }
-    app.replaceChildren(
-      h('div', { class: 'card' }, h('b', { text: 'いまいる家族 ' + online.length + '人' }), list),
-      h('div', { class: 'card' }, h('p', { class: 'st', text: 'ゲーム本体はこれから作ります。' })));
+    if (!S.name || !S.pass || S.editing) return renderProfile();
+    if (S.page === 'hall') return renderHall();
+    if (!S.db) { connect().catch(fail); return show('loading', (root) => { put(root, h('p', { class: 'note center', text: 'つないでいます…' })); return null; }); }
+    if (!S.db.ready) return show('loading2', (root) => { put(root, h('p', { class: 'note center', text: 'つないでいます…' }), connLine()); return () => { const c = document.getElementById('conn'); if (c) c.textContent = connText(); }; });
+    const { table, st, verMismatch } = S.view;
+    const pk = table && st ? table.id + ':' + st.phase : 'lobby';
+    if (pk !== S.phaseKey) { killSounds(false); S.phaseKey = pk; } // 中止・場面が変わったら予約した音を止める（D14）
+    if (!table) { keepAwake(false); return renderLobby(); }
+    if (verMismatch) return renderSimple('ver', 'このゲームは別の版の画面ではじめられました。ページを読み込み直してください。', table);
+    if (st.stopped) return renderSimple('stop', 'ゲームの記録が読めません（' + st.stopped + '）。中止して待合室に戻してください。', table);
+    keepAwake(isPlayer(st) && st.phase !== 'result');
+    if (isPlayer(st)) scheduleSounds(table, st); // 観戦の人の端末では鳴らさない（D8）
+    if (st.phase === 'result') return renderResult(table, st);
+    if (!isPlayer(st)) return renderWatch(table, st);
+    if (st.phase === 'tune') return renderTune(table, st);
+    if (st.phase === 'draw') return renderDraw(table, st);
+    if (st.phase === 'trial') return renderTrial(table, st);
+    if (st.phase === 'play') return renderPlay(table, st);
+    return renderWait(table, st);
+  }
+  const goPage = (p) => { S.page = p; S.screenKey = ''; render(); };
+
+  // ======== 入口（名前・アイコン・合言葉は全ゲーム共通） ========
+  function renderProfile() {
+    show('profile', (root) => {
+      const first = !S.name || !S.pass;
+      const nameIn = h('input', { class: 'in', type: 'text', value: S.name, maxlength: 12, placeholder: '例：おばあちゃん', autocomplete: 'nickname' });
+      const passIn = S.pass ? null : h('input', { class: 'in', type: 'text', placeholder: 'ほかの家族ゲームと同じ合言葉', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const err = h('div', { class: 'err' });
+      let icon = S.icon;
+      const grid = h('div', { class: 'icons' });
+      const paint = () => grid.replaceChildren(...ICONS.map((ic) => h('button', { class: ic.id === icon ? 'on' : null, onclick: () => { icon = ic.id; paint(); } }, iconEl(ic.id, 40), ic.name)));
+      paint();
+      const save = () => {
+        const name = nameIn.value.trim().slice(0, 12);
+        if (!name) { err.textContent = 'なまえを入れてください'; return false; }
+        if (passIn) {
+          const p = passIn.value.trim();
+          if (p.length < PASS_MIN) { err.textContent = '合言葉は ' + PASS_MIN + ' 文字以上です。招待リンクから開くのが簡単です'; return false; }
+          S.pass = p; localStorage.setItem(LS.pass, p);
+        }
+        S.name = name; localStorage.setItem(LS.name, name);
+        S.icon = icon; localStorage.setItem(LS.icon, icon);
+        S.joinMsg = ''; S.editing = false;
+        audio();
+        if (S.db) heartbeat();
+        return true;
+      };
+      const go = (page) => { if (!save()) return; S.page = page || null; S.screenKey = ''; if (S.db) render(); else connect().catch(fail); };
+      put(root,
+        first ? h('div', { class: 'center', style: 'padding-top:16px;display:flex;flex-direction:column;gap:6px;align-items:center' },
+          h('div', { class: 'head', style: 'font-size:46px', text: '合奏' }),
+          h('div', { class: 'head', style: 'font-size:40px', text: 'しまshow' }),
+          h('div', { class: 'note', text: '家族みんなで1曲を合奏しよう' }))
+          : h('div', { class: 'head', style: 'font-size:24px', text: 'プロフィール' }),
+        h('div', null, h('label', { class: 'field', text: 'なまえ（12文字まで）' }), nameIn),
+        h('div', null, h('label', { class: 'field', text: 'アイコン' }), grid),
+        passIn ? h('div', null, h('label', { class: 'field', text: '家族の合言葉' }), passIn) : null,
+        h('div', { class: 'err', text: S.joinMsg }), err,
+        h('button', { class: 'btn', onclick: () => go(null) }, first ? '部屋に入る' : 'これでOK'),
+        !first ? h('button', { class: 'link', onclick: () => { S.editing = false; S.screenKey = ''; render(); } }, 'やめる') : null,
+        h('div', { class: 'card' },
+          h('div', { style: 'font-weight:800', text: '🔔 消音モードを切って、音量を上げてね' }),
+          h('div', { class: 'note', text: '🎧 Bluetooth のイヤホン・スピーカーは音が遅れるので使わないでね' })),
+        h('button', { class: 'btn sub', onclick: () => go('hall') }, '殿堂を見る'));
+      return null;
+    });
   }
 
-  if (localStorage.getItem(LS.name) && localStorage.getItem(LS.pass)) connect(); else profile();
+  // ======== 接続 ========
+  async function connect() {
+    if (S.connecting) return;
+    S.connecting = true;
+    try {
+      const url = resolveDbUrl();
+      if (S.db) S.db.close();
+      const fk = await F.familyKey(S.pass);
+      S.toTries = {};
+      const db = new F.DbClient(url, fk + '/' + G.ID);
+      S.db = db; S.conn = 'connecting';
+      db.listen(onTree, (st) => {
+        if (db !== S.db) return;
+        S.conn = st;
+        if (st === 'denied') denied('合言葉が違うか、Firebase のルールにこのゲームが入っていません');
+        render();
+      });
+      // 入ったときに3回測って往復時間の一番短いものを使う（§0）
+      heartbeat(); setTimeout(heartbeat, 700); setTimeout(heartbeat, 1400);
+      render();
+    } finally { S.connecting = false; }
+  }
+  function denied(msg) {
+    if (S.db) S.db.close();
+    S.db = null; S.tree = null;
+    S.pass = ''; localStorage.removeItem(LS.pass);
+    S.joinMsg = msg; S.screenKey = ''; S.page = null;
+  }
+  function heartbeat() {
+    if (!S.db || !S.name) return;
+    const t0 = Date.now();
+    G.Actions.presence(S.db, S.me, S.name, S.icon).then((res) => {
+      const rtt = Date.now() - t0;
+      // サーバー時刻とのずれ: 往復時間が今までより短いときだけ置き換える。音合わせから本番の終わりまでは置き換えない（D10）
+      if (res && typeof res.lastSeen === 'number' && rtt <= S.rtt && !offsetLocked()) { S.offset = res.lastSeen - (t0 + rtt / 2); S.rtt = rtt; }
+      if (S.hbFailing) { S.hbFailing = false; toast('つながりました'); }
+    }, (e) => {
+      if (e instanceof F.DeniedError) {
+        if (S.db && S.db.ready) toast('Firebase のルールにこのゲームの部分がありません。ゲーム仕様書/firebase.rules.json を貼ってください', true);
+        return;
+      }
+      console.error(e);
+      if (!S.hbFailing) { S.hbFailing = true; toast('通信できません。電波を確認してください', true); }
+    });
+  }
+  setInterval(heartbeat, 15000);
+  setInterval(() => { if (S.db) S.db.ensureOpen(70000); }, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !S.db) return;
+    S.db.ensureOpen(30000); heartbeat();
+  });
+  function onTree(tree) {
+    S.tree = tree;
+    try { S.view = G.derive(tree); } catch (e) { fail(e); }
+    render();
+    runDuty();
+  }
+
+  // ======== 誰が書いてもよい記録（時間切れ・殿堂・片付け） ========
+  let dutyBusy = false, dutyPauseUntil = 0;
+  async function runDuty() {
+    const { table, st } = S.view;
+    if (!S.db || !table || !st || dutyBusy || Date.now() < dutyPauseUntil) return;
+    const d = G.duty(S.tree, table, st, serverNow());
+    if (!d) return;
+    dutyBusy = true;
+    try {
+      const k = table.id + ':' + (d.kind === 'to' ? d.f : d.kind);
+      const tr = S.toTries[k] || { n: 0, at: 0 };
+      if (tr.n >= 3) { // 書けたのに進まない（時計のずれ等）のは3回まで。10秒たったらまた試す
+        if (Date.now() - tr.at < 10000) return;
+        tr.n = 0;
+      }
+      if (tr.n && !offsetLocked()) heartbeat();
+      let wrote;
+      if (d.kind === 'to') wrote = await G.Actions.act(S.db, table.id, d.n, { p: S.me, f: d.f });
+      else if (d.kind === 'hall') wrote = await G.Actions.writeHall(S.db, table, st);
+      else wrote = await G.Actions.cleanup(S.db, table.id);
+      tr.n += 1; tr.at = Date.now(); S.toTries[k] = tr;
+      if (!wrote) dutyPauseUntil = Date.now() + 1000;
+    } catch (e) {
+      console.warn('時間切れ・殿堂の書き込みに失敗。4秒後にもう一度', e);
+      dutyPauseUntil = Date.now() + 4000;
+    } finally { dutyBusy = false; }
+  }
+  setInterval(() => {
+    runDuty(); pumpRes();
+    const { table, st } = S.view;
+    if (table && st && !st.stopped && isPlayer(st)) scheduleSounds(table, st);
+    if (S.tick) S.tick();
+    if (S.frame && !hasRaf) S.frame();
+  }, 200);
+  const hasRaf = typeof window.requestAnimationFrame === 'function';
+  if (hasRaf) { const loop = () => { if (S.frame) { try { S.frame(); } catch (e) { console.error(e); } } window.requestAnimationFrame(loop); }; window.requestAnimationFrame(loop); }
+
+  // ======== 画面を消さない（音合わせから本番まで。iOS 16.4 以降の wakeLock） ========
+  let wake = null, wakeAsking = false;
+  function keepAwake(on) {
+    if (!on) { if (wake) { wake.release().catch((e) => console.warn('wakeLock', e)); wake = null; } return; }
+    if (wake || wakeAsking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    wakeAsking = true;
+    navigator.wakeLock.request('screen').then((w) => { wake = w; if (w.addEventListener) w.addEventListener('release', () => { if (wake === w) wake = null; }); },
+      (e) => console.warn('画面を消さない設定ができません', e)).finally(() => { wakeAsking = false; });
+  }
+
+  // ======== 音の予約（§4・§7） ========
+  function scheduleSounds(table, st) {
+    if (!audioReady()) return;
+    const key = table.id + ':' + st.phase + ':' + S.lat;
+    if (st.phase === 'tune') {
+      if (S.played[key]) return;
+      const host = table.meta.host === S.me;
+      for (let k = 0; ; k++) { // 1秒おきのピッ（4拍目ごとに高い）。過ぎたものは鳴らさない
+        const at = st.start + T.BEEP0 + k * 1000;
+        if (at > st.deadline) break;
+        sfxAt(at, 'beep', 0, k % 4 === 0, host);
+      }
+      S.played[key] = true;
+    } else if (st.phase === 'play') {
+      const pt = st.times, song = st.song;
+      if (!S.played[key]) { // カウント（スティック）は各端末で（D18）
+        for (let k = 0; k < song.countIn; k++) sfxAt(pt.S + k * pt.beat, 'stick', 0);
+        S.played[key] = true;
+      }
+      const akey = key + ':acc';
+      if (isSpeaker(table) && !S.played[akey]) { // 伴奏（誰も持っていないパート）を全部予約。過ぎた音符は鳴らさない
+        const b = busOf(true);
+        for (const inst of E.accompOf(st)) for (const n of song.parts[inst]) {
+          const w = ctxAt(pt.S0 + n.t * pt.beat, 0);
+          if (w == null) continue;
+          try { AU.note(AC, b, inst, n, w, n.dur * pt.beat / 1000, 1); } catch (e) { console.warn('伴奏の合成', e); }
+        }
+        S.played[akey] = true;
+      }
+    } else if (st.phase === 'result') {
+      if (S.played[key]) return;
+      S.played[key] = true;
+      if (serverNow() < st.start + 5000) sfxAt(Math.max(serverNow(), st.start + 1500), st.result.pass ? 'applause' : 'zukoo', 200);
+    }
+  }
+
+  // ======== 待合室 ========
+  function renderLobby() {
+    show('lobby', (root) => {
+      const count = h('div', { class: 'row' });
+      const list = h('ul', { class: 'people' });
+      const tabs = SG.GENRES.concat(['おまかせ']).map((g) => h('button', { onclick: () => { S.genre = g; paint(); } }, g));
+      const songsBox = h('div', { class: 'songs' });
+      const chosen = h('div', { class: 'note' });
+      let pending = null, running = false; // 続けて押しても順に書く（最後に押した曲が残る）
+      const setSong = async (song) => {
+        pending = song;
+        if (running) return;
+        running = true;
+        try { while (pending) { const s = pending; pending = null; await G.Actions.setSong(S.db, s); } } catch (e) { fail(e); } finally { running = false; }
+      };
+      const paint = () => {
+        const cur = G.cleanSettings(S.tree && S.tree.settings).song;
+        tabs.forEach((b) => b.classList.toggle('on', b.textContent === S.genre));
+        if (S.genre === 'おまかせ') {
+          songsBox.replaceChildren(h('button', { class: cur === 'random' ? 'on' : null, onclick: () => setSong('random') }, 'おまかせ', h('small', { text: '遊べる曲からくじで' })));
+        } else {
+          songsBox.replaceChildren(...SG.SONGS.filter((s) => s.genre === S.genre).map((s) => h('button', { class: cur === s.id ? 'on' : null, disabled: !s.ready, onclick: () => { if (s.ready) setSong(s.id); } },
+            s.title, h('small', { text: s.ready ? s.bpm + ' BPM・' + s.bars + '小節' : '準備中' }))));
+        }
+        chosen.textContent = 'えらんだ曲: ' + (cur === 'random' ? 'おまかせ' : songTitle(cur));
+      };
+      const startBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+        audio();
+        const r = await G.Actions.start(S.db, S.tree, onlineWithMe(), S.me, lotRnd, serverNow(), null, null);
+        if (r === false) toast('ほかの人が先にはじめました');
+      }, 'start') });
+      put(root,
+        h('div', { class: 'row' }, h('div', { class: 'head', style: 'font-size:26px', text: '待合室' }),
+          h('button', { class: 'link', onclick: () => { S.editing = true; S.screenKey = ''; render(); } }, iconEl(S.icon, 28))),
+        h('div', { class: 'card' }, count, list),
+        h('div', { class: 'card' }, h('div', { style: 'font-weight:800', text: '曲えらび' }), h('div', { class: 'seg' }, tabs), songsBox, chosen),
+        startBtn,
+        h('div', { class: 'note center', text: '待合室の誰でも押せます。押した人が「親」になり、親のスマホが伴奏を鳴らします' }),
+        h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '殿堂を見る'),
+        connLine());
+      paint();
+      return () => {
+        const on = onlineWithMe(), n = on.length;
+        count.replaceChildren(h('b', { text: 'メンバー ' + n + '人' }), h('span', { class: 'note', text: '1〜8人で遊べます' }));
+        list.replaceChildren(...on.map((p) => h('li', null, iconEl(p.icon), p.name + (p.pid === S.me ? '（あなた）' : ''))));
+        paint();
+        startBtn.textContent = n > E.MAX_PLAYERS ? E.MAX_PLAYERS + '人までです（いま' + n + '人）' : n > 1 ? '音合わせへ（' + n + '人）' : 'はじめる（1人）';
+        startBtn.disabled = n > E.MAX_PLAYERS;
+      };
+    });
+  }
+  setInterval(() => { if (S.screenKey === 'lobby' && S.update) S.update(); }, 5000);
+
+  // ======== ゲーム画面の部品 ========
+  function abortButton(table, st) {
+    return h('button', { class: 'link', onclick: () => act(async () => {
+      if (!confirm('このゲームを中止して、' + st.P.length + '人の画面を待合室に戻します。いいですか？')) return;
+      const done = await G.Actions.abort(S.db, table.id);
+      if (!done) toast('ほかの人がもう待合室に戻しています');
+    }) }, 'ゲームを中止して待合室に戻す');
+  }
+  /** 親以外の「この端末で伴奏する」（D1・D14） */
+  function accompBox(table, st) {
+    if (table.meta.host === S.me || !E.accompOf(st).length) return null;
+    const b = h('button', { class: 'link', onclick: () => {
+      if (S.accomp === table.id) { S.accomp = null; killSounds(true); } else { S.accomp = table.id; audio(); }
+      S.screenKey = ''; render();
+    } });
+    b.textContent = S.accomp === table.id ? 'この端末で伴奏するのをやめる' : 'この端末で伴奏する（親の音が聞こえないときだけ）';
+    return b;
+  }
+  /** 音が止まっている端末に出すボタン（D15） */
+  function unlockBar() {
+    if (audioReady()) return null;
+    return h('button', { class: 'over', onclick: () => { audio(); setTimeout(() => { S.screenKey = ''; render(); }, 100); } }, '🔊 タップして音を出す');
+  }
+  const secsLeft = (t) => Math.max(0, Math.ceil((t - serverNow()) / 1000));
+  const latText = (v) => (v > 0 ? '+' : '') + v + 'ms';
+
+  // ======== 音合わせ（D12） ========
+  function renderTune(table, st) {
+    const host = table.meta.host === S.me;
+    show('tune:' + table.id + ':' + (st.okd[S.me] ? 1 : 0) + ':' + (audioReady() ? 1 : 0), (root) => {
+      const pulse = h('div', { class: 'pulse' });
+      const val = h('div', { class: 'big center', style: 'font-size:28px' });
+      const okCount = h('div', { class: 'note center' });
+      const left = h('div', { class: 'note center' });
+      const step = (d) => { S.lat = clampLat(S.lat + d); localStorage.setItem(LS.lat, String(S.lat)); killSounds(false); val.textContent = 'ずらし ' + latText(S.lat); }; // 予約し直す（scheduleSounds が新しい値で）
+      const done = st.okd[S.me];
+      const okBtn = h('button', { class: 'btn', disabled: done, onclick: () => act(async () => { if (!(await G.Actions.ok(S.db, table.id, S.me))) toast('OK を送れませんでした'); }, 'ok') }, done ? 'OK しました。みんなを待っています' : 'これでOK');
+      put(root,
+        h('div', { class: 'head center', style: 'font-size:28px', text: '音合わせ' }),
+        h('div', { class: 'card center' },
+          h('div', { style: 'font-weight:800', text: host ? 'あなたのスマホが基準です' : '親のスマホの「ピッ」と、自分のスマホの「ピッ」を聞きくらべてね' }),
+          h('div', { class: 'note', text: host ? 'みんなが合わせ終わるまで、そのまま鳴らしておいてね（基準の音は少し高い）' : '自分の音が先に聞こえたら「おそくする」、あとなら「はやくする」' })),
+        pulse,
+        host ? null : val,
+        host ? null : h('div', { class: 'seg' },
+          h('button', { onclick: () => step(-LAT_STEP) }, '◀ はやくする'),
+          h('button', { onclick: () => step(LAT_STEP) }, 'おそくする ▶')),
+        okBtn, okCount, left, unlockBar(), abortButton(table, st));
+      val.textContent = 'ずらし ' + latText(S.lat);
+      S.tick = () => {
+        const v = S.view.st; if (!v || v.phase !== 'tune') return;
+        left.textContent = 'のこり ' + secsLeft(v.deadline) + '秒';
+      };
+      S.frame = () => { // 拍に合わせて光る（この端末のずらし込み）
+        const ms = serverNow() - S.lat - (st.start + T.BEEP0);
+        pulse.classList.toggle('on', ms >= 0 && ms % 1000 < 150);
+      };
+      S.tick();
+      return () => { const v = S.view.st; if (!v || v.phase !== 'tune') return; okCount.textContent = 'OK した人 ' + v.P.filter((p) => v.okd[p]).length + ' / ' + v.P.length; };
+    });
+  }
+
+  // ======== 楽器の抽選 ========
+  const ROULETTE = 2500;
+  function renderDraw(table, st) {
+    show('draw:' + table.id + ':' + (S.accomp === table.id ? 1 : 0), (root) => {
+      const mine = st.inst[S.me], acc = E.accompOf(st);
+      const big = h('div', { class: 'center', style: 'display:flex;flex-direction:column;align-items:center;gap:6px' });
+      const all = h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: instName(st.inst[p]) }))));
+      const showMine = () => big.replaceChildren(instEl(mine, 96), h('div', { class: 'head', style: 'font-size:32px', text: instName(mine) }),
+        h('div', { class: 'stars', text: starsOf(mine) }), h('div', { style: 'font-weight:700', text: SG.instById(mine).role }));
+      put(root,
+        h('div', { class: 'head center', style: 'font-size:26px', text: 'あなたの楽器は…' }),
+        big,
+        h('div', { class: 'card' }, h('div', { style: 'font-weight:800', text: songTitle(table.meta.song) + ' のメンバー' }), all,
+          h('div', { class: 'note', text: acc.length ? '伴奏（' + acc.map(instName).join('・') + '）は' + nameOf(st, table.meta.host) + 'のスマホが鳴らします' : '全部の楽器がそろっています' })),
+        accompBox(table, st), unlockBar(), abortButton(table, st));
+      let shown = false;
+      S.tick = () => {
+        if (shown) return;
+        if (serverNow() >= st.start + ROULETTE) { shown = true; showMine(); return; }
+        const i = Math.floor(serverNow() / 120) % SG.INST_IDS.length;
+        big.replaceChildren(instEl(SG.INST_IDS[i], 96), h('div', { class: 'head', style: 'font-size:32px', text: '？？？' }));
+      };
+      S.tick();
+      return null;
+    });
+  }
+
+  // ======== 試し弾き ========
+  /** レーンごとの代表の音（その曲のそのレーンで一番多い音） */
+  function lanePicks(part) {
+    const out = [];
+    for (let l = 0; l < 4; l++) {
+      const cnt = new Map();
+      for (const n of part) if (n.lane === l) { const k = JSON.stringify([n.midi, n.chord, n.drum, n.kind]); const c = cnt.get(k) || { n, c: 0 }; c.c++; cnt.set(k, c); }
+      let best = null; for (const c of cnt.values()) if (!best || c.c > best.c) best = c;
+      out.push(best ? best.n : null);
+    }
+    return out;
+  }
+  const DRUM_NAMES = { kick: 'ドン', snare: 'タン', hihat: 'チッ', cymbal: 'シャーン' };
+  const GUITAR_NAMES = { strumLo: 'ジャーン↓', strumHi: 'ジャーン↑', chuck: 'チャッ', arp: 'ポロン' };
+  function padLabel(inst, l) {
+    if (inst === 'percussion') return (l + 1) + ' ' + DRUM_NAMES[SG.DRUMS[l]];
+    if (inst === 'guitar') return (l + 1) + ' ' + GUITAR_NAMES[SG.GUITAR_KINDS[l]];
+    return String(l + 1);
+  }
+  function pads(inst, onTap) {
+    const box = h('div', { class: 'pads' });
+    for (let l = 0; l < 4; l++) {
+      const b = h('button', { class: 'b' + l, 'aria-label': 'ボタン' + (l + 1) }, padLabel(inst, l));
+      b.addEventListener('pointerdown', (e) => { if (e && e.preventDefault) e.preventDefault(); onTap(l, e); });
+      box.append(b);
+    }
+    return box;
+  }
+  function playNoteNow(inst, n, beat, vol) {
+    const ac = audio(); if (!ac || ac.state !== 'running' || !n) return;
+    try { AU.note(ac, busOf(false), inst, n, ac.currentTime, (n.dur || 1) * beat / 1000, vol); } catch (e) { console.warn('音の合成', e); }
+  }
+  function poko() { const ac = audio(); if (!ac || ac.state !== 'running') return; try { AU.SFX.poko(ac, busOf(false), ac.currentTime); } catch (e) { console.warn('音の合成', e); } }
+  function renderTrial(table, st) {
+    show('trial:' + table.id + ':' + (S.accomp === table.id ? 1 : 0), (root) => {
+      const mine = st.inst[S.me], song = st.song, beat = SG.beatMs(song);
+      const picks = lanePicks(song.parts[mine]);
+      const left = h('div', { class: 'big center', style: 'font-size:40px' });
+      put(root,
+        h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(mine, 44), h('b', { text: instName(mine) })), h('span', { class: 'stars', text: starsOf(mine) })),
+        h('div', { class: 'head center', style: 'font-size:28px', text: '試し弾き' }),
+        h('div', { class: 'card center' }, h('div', { style: 'font-weight:700', text: '4つのボタンを押して、音を確かめてね' }),
+          h('div', { class: 'note', text: mine === 'percussion' || mine === 'guitar' ? 'ボタンごとに音の種類が違うよ' : '左ほど低い音。落ちてくる音符と同じ列のボタンを押すよ' })),
+        left,
+        pads(mine, (l) => { audio(); if (picks[l]) playNoteNow(mine, picks[l], beat, 1); else poko(); }),
+        accompBox(table, st), unlockBar(), abortButton(table, st));
+      S.tick = () => { const v = S.view.st; if (!v || v.phase !== 'trial') return; const t = Math.min(10, secsLeft(v.deadline)); left.textContent = serverNow() < v.start + T.TRIAL_SHOW ? '…' : 'のこり ' + t + '秒'; };
+      S.tick();
+      return null;
+    });
+  }
+
+  // ======== 本番 ========
+  const JUDGE_TEXT = { p: 'ぴったり！', o: 'OK', m: 'ミス', x: 'ミス' };
+  function playState(table, st) {
+    const tid = table.id;
+    if (!S.plays[tid]) {
+      const song = st.song, pt = st.times, inst = st.inst[S.me];
+      const notes = song.parts[inst].map((n) => Object.assign({}, n, { ms: n.t * pt.beat }));
+      S.plays[tid] = { inst, notes, judge: new J.Judge(notes), anchor: null, done: false, counts: null, sent: false, sending: false, lastTry: 0, last: null };
+      for (const k of Object.keys(S.plays)) if (k !== tid) delete S.plays[k];
+    }
+    return S.plays[tid];
+  }
+  /** いま「聞こえている」楽譜の時刻（サーバー時刻）。音が動いていれば AudioContext の時計、止まっていれば端末の時計（D15） */
+  function heardNow(P) {
+    if (audioReady()) {
+      if (!P.anchor || P.anchor.ac !== AC) P.anchor = { ac: AC, ctx: AC.currentTime, server: serverNow() };
+      return P.anchor.server + (AC.currentTime - P.anchor.ctx) * 1000 - S.lat;
+    }
+    P.anchor = null;
+    return serverNow() - S.lat;
+  }
+  function renderPlay(table, st) {
+    show('play:' + table.id + ':' + (S.accomp === table.id ? 1 : 0) + ':' + (audioReady() ? 1 : 0), (root) => {
+      app.className = 'dark';
+      const P = playState(table, st), pt = st.times, song = st.song, total = SG.songBeats(song) * pt.beat;
+      const fall = FALL_BEATS * pt.beat;
+      const fill = h('i');
+      const lanes = [0, 1, 2, 3].map((l) => h('div', { class: 'lane' }, h('div', { class: 'num', text: String(l + 1) })));
+      const noteEls = P.notes.map((n) => { const e = h('i', { class: 'n' + n.lane }); lanes[n.lane].append(e); return e; });
+      const jtext = h('div', { class: 'jtext' });
+      const rateEl = h('b', { text: '―' });
+      const overlay = h('div', { class: 'overlay' });
+      const stage = h('div', { class: 'stage' }, lanes, h('div', { class: 'jline' }), jtext, h('div', { class: 'rate' }, 'いまの一致率', rateEl), overlay);
+      const finish = () => {
+        if (P.done) return;
+        P.judge.expire(Infinity);
+        P.counts = P.judge.counts(); P.done = true;
+        pumpRes();
+      };
+      const onTap = (l, e) => {
+        audio();
+        if (P.done) return;
+        const now = heardNow(P);
+        const ts = e && typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : perfNow();
+        const tapAt = now - Math.max(0, Math.min(500, perfNow() - ts)); // イベントが処理されるまでの遅れを戻す（D13）
+        const ms = tapAt - pt.S0;
+        if (ms < -J.OK || ms > total + J.OK) return; // 曲の外は数えない
+        P.judge.expire(ms);
+        const r = P.judge.tap(ms, l);
+        P.last = { kind: r.kind, at: perfNow() };
+        if (r.kind === 'p' || r.kind === 'o') playNoteNow(P.inst, P.notes[r.i], pt.beat, r.kind === 'o' ? 0.6 : 1);
+        else poko();
+      };
+      put(root,
+        h('div', { class: 'ptop' },
+          h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(P.inst, 34), h('b', { text: instName(P.inst) })), h('b', { text: song.title })),
+          h('div', { class: 'timebar' }, fill)),
+        stage,
+        pads(P.inst, onTap),
+        h('div', { style: 'padding:0 12px;display:flex;flex-direction:column' }, accompBox(table, st), abortButton(table, st)),
+        unlockBar());
+      S.frame = () => {
+        const now = heardNow(P), ms = now - pt.S0;
+        fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%';
+        if (now < pt.S) overlay.textContent = 'まもなく本番 ' + Math.max(1, Math.ceil((pt.S - now) / 1000));
+        else if (ms < 0) overlay.textContent = String(Math.min(song.countIn, Math.floor((now - pt.S) / pt.beat) + 1));
+        else overlay.textContent = '';
+        if (!P.done) P.judge.expire(ms);
+        for (let i = 0; i < P.notes.length; i++) {
+          const n = P.notes[i], e = noteEls[i], r = P.judge.res[i];
+          const d = n.ms - ms;
+          if (d > fall || d < -fall * 0.3 || r === 'p' || r === 'o') { e.style.display = 'none'; continue; }
+          e.style.display = 'block';
+          e.style.top = ((1 - d / fall) * LINE * 100) + '%';
+          if (r === 'm' && !e.classList.contains('miss')) e.classList.add('miss');
+        }
+        jtext.textContent = P.last && perfNow() - P.last.at < 600 ? JUDGE_TEXT[P.last.kind] : '';
+        const c = P.judge.counts(), judged = P.judge.res.filter(Boolean).length + c.x;
+        rateEl.textContent = judged ? Math.floor((c.p + c.o) / judged * 100) + '%' : '―';
+        if (ms >= total + J.OK + 100) finish();
+      };
+      S.frame();
+      return null;
+    });
+  }
+  /** 結果を送る。通信の失敗は wait の締め切りまで2秒おきに送り直す（D17） */
+  function pumpRes() {
+    const { table, st } = S.view;
+    if (!table || !st || !S.db || !isPlayer(st)) return;
+    const P = S.plays[table.id];
+    if (!P || !P.done || P.sent || P.sending) return;
+    if (st.done[S.me] || !['play', 'wait'].includes(st.phase)) { P.sent = true; return; }
+    if (Date.now() - P.lastTry < 2000) return;
+    P.sending = true; P.lastTry = Date.now();
+    G.Actions.res(S.db, table.id, S.me, P.counts).then((ok) => { P.sent = true; if (!ok) toast('結果を送れませんでした（締め切りのあと）', true); },
+      (e) => console.warn('結果の送信に失敗。2秒後にもう一度', e)).finally(() => { P.sending = false; });
+  }
+
+  // ======== 結果を待つ ========
+  function renderWait(table, st) {
+    show('wait:' + table.id, (root) => {
+      const n = h('div', { class: 'note center' });
+      put(root, h('div', { style: 'flex:1' }), h('div', { class: 'head center', style: 'font-size:28px', text: 'おつかれさま！' }),
+        h('div', { class: 'card center' }, h('div', { style: 'font-weight:800', text: '結果を集めています…' }), n),
+        h('div', { style: 'flex:1' }), abortButton(table, st));
+      return () => { const v = S.view.st; if (!v || v.phase !== 'wait') return; n.textContent = 'そろった人 ' + v.P.filter((p) => v.done[p]).length + ' / ' + v.P.length; };
+    });
+  }
+
+  // ======== 結果発表 ========
+  function confetti() {
+    const colors = ['#5FA8E8', '#6CC68A', '#E8B84A', '#F0705A', '#FFF6E0'];
+    for (let i = 0; i < 40; i++) {
+      const c = h('div', { class: 'confetti' });
+      c.style.left = ((i * 37) % 100) + 'vw'; c.style.background = colors[i % colors.length]; c.style.animationDelay = ((i % 10) * 0.12) + 's';
+      document.body.append(c);
+      setTimeout(() => c.remove(), 4500);
+    }
+  }
+  const AWARD_NAMES = { master: 'コンサートマスター', nomiss: 'ノーミス賞', adlib: 'アドリブ王' };
+  function renderResult(table, st) {
+    show('result:' + table.id, (root) => {
+      const R = st.result;
+      const rateEl = h('div', { class: 'big', style: 'font-size:64px;color:var(--gold)', text: '0%' });
+      const verdict = h('div', { class: 'head', style: 'font-size:30px' });
+      const hallNote = h('div', { class: 'note center' });
+      const after = (k) => act(async () => {
+        const on = onlineWithMe();
+        if (k === 'again' && on.length > E.MAX_PLAYERS) { toast(E.MAX_PLAYERS + '人までです（いま' + on.length + '人）。「曲を変える」から待合室へ', true); return; }
+        const r = await G.Actions.after(S.db, S.tree, table, st, k, S.me, on, lotRnd, serverNow());
+        if (r === false) toast('ほかの人が先に押しました');
+      }, 'after');
+      put(root,
+        h('div', { class: 'head center', style: 'font-size:30px', text: '結果発表' }),
+        h('div', { class: 'card center', style: 'align-items:center' },
+          h('div', { class: 'note', text: songTitle(table.meta.song) + '・全員の一致率' }),
+          rateEl, verdict,
+          h('div', { class: 'note', text: '称号' }),
+          h('div', { class: 'big', style: 'font-size:24px', text: R.title }),
+          h('div', { class: 'note', text: R.next ? 'あと' + R.next.need + '%で『' + R.next.title + '』' : '最高の称号です！' })),
+        h('div', { class: 'res' }, R.per.map((x) => h('div', { class: 'r' }, instEl(x.inst, 32), h('span', null, nameOf(st, x.pid), h('small', { class: 'note', text: ' ' + instName(x.inst) })),
+          h('span', { class: 'p', text: x.c ? Math.floor(x.rate * 100 + 1e-9) + '%' : '記録なし' })))),
+        h('div', { class: 'awards' }, Object.keys(AWARD_NAMES).map((k) => h('div', null, h('b', { text: AWARD_NAMES[k] }), R.awards[k] && R.awards[k].length ? R.awards[k].map((p) => nameOf(st, p)).join('・') : '―'))),
+        hallNote,
+        h('button', { class: 'btn', onclick: () => after('again') }, 'もう1回！'),
+        h('button', { class: 'btn sub', onclick: () => after('lobby') }, '曲を変える'),
+        h('button', { class: 'link', onclick: () => goPage('hall') }, '殿堂を見る'),
+        isPlayer(st) ? null : h('div', { class: 'note center', text: '次のゲームから参加できます' }),
+        connLine());
+      const t0 = Date.now();
+      let done = false;
+      S.tick = () => { // 数字が上がっていく
+        if (done) return;
+        const k = Math.min(1, (Date.now() - t0) / 1500);
+        rateEl.textContent = Math.floor(R.rate * k) + '%';
+        if (k >= 1) {
+          done = true;
+          verdict.textContent = R.pass ? '合格！' : '不合格…';
+          if (R.pass && isPlayer(st) && serverNow() < st.start + 8000) confetti();
+        }
+      };
+      S.tick();
+      return () => {
+        const hall = (S.tree && S.tree.hall) || {};
+        hallNote.textContent = !R.per.some((x) => x.c) ? '記録がないので殿堂には残しません' : hall[table.id] ? '殿堂に記録しました' : '殿堂に記録しています…';
+      };
+    });
+  }
+
+  // ======== 観戦（途中から来た人。D8） ========
+  const PHASE_NAMES = { tune: '音合わせ', draw: '楽器の抽選', trial: '試し弾き', play: '演奏中', wait: '結果の集計' };
+  function renderWatch(table, st) {
+    show('watch:' + table.id + ':' + st.phase, (root) => {
+      put(root,
+        h('div', { class: 'head', style: 'font-size:24px', text: 'ただいま合奏中' }),
+        h('div', { class: 'card' }, h('div', { style: 'font-weight:700', text: '次の演奏から参加できます。終わるまで少し待ってね。' }),
+          h('div', { class: 'note', text: songTitle(table.meta.song) + '・' + PHASE_NAMES[st.phase] })),
+        h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: instName(st.inst[p]) })))),
+        abortButton(table, st), connLine());
+      return null;
+    });
+  }
+  function renderSimple(key, msg, table) {
+    show(key + ':' + table.id, (root) => {
+      put(root, h('div', { class: 'card' }, h('div', { style: 'font-weight:700', text: msg })),
+        h('button', { class: 'btn sub', onclick: () => act(async () => { await G.Actions.abort(S.db, table.id); }) }, 'ゲームを中止して待合室に戻す'));
+      return null;
+    });
+  }
+
+  // ======== 殿堂 ========
+  const fmtDate = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+  const namesOf = (x) => Object.keys(x.names || {}).sort((a, b) => a - b).map((k) => String(x.names[k])).join('・');
+  function renderHall() {
+    if (!S.db && S.name && S.pass) connect().catch(fail);
+    show('hall', (root) => {
+      const summary = h('div', { class: 'card center' });
+      const best = h('div', { class: 'res' });
+      const perfect = h('div', { class: 'res' });
+      put(root,
+        h('div', { class: 'head center', style: 'font-size:34px', text: '殿堂' }),
+        summary,
+        h('div', { class: 'note', text: '曲ごとの最高' }), best,
+        h('div', { class: 'note', text: '100%を出した日' }), perfect,
+        h('button', { class: 'btn sub', onclick: () => goPage(null) }, 'もどる'));
+      return () => {
+        const all = Object.values((S.tree && S.tree.hall) || {}).filter((x) => x && typeof x.rate === 'number');
+        const passN = all.filter((x) => x.pass === true).length, perfN = all.filter((x) => x.rate === 100).length;
+        const top = all.reduce((m, x) => Math.max(m, x.rate), -1);
+        summary.replaceChildren(
+          h('div', { class: 'row' }, h('div', null, h('div', { class: 'note', text: '合格した回数' }), h('div', { class: 'big', style: 'font-size:30px', text: passN + '回' })),
+            h('div', null, h('div', { class: 'note', text: '100%の回数' }), h('div', { class: 'big', style: 'font-size:30px', text: perfN + '回' }))),
+          h('div', { class: 'note', text: '最高の称号' }), h('div', { class: 'big', style: 'font-size:22px', text: top >= 0 ? J.titleOf(top) : 'まだ記録なし' }));
+        best.replaceChildren(...SG.SONGS.map((s) => {
+          const b = all.filter((x) => x.song === s.id).sort((a, c) => c.rate - a.rate || (a.t || 0) - (c.t || 0))[0];
+          return h('div', { class: 'r' }, h('span', null, s.title, h('small', { class: 'note', text: ' ' + (!s.ready ? '準備中' : b ? fmtDate(b.t) : 'まだ記録なし') })), h('span', { class: 'p', text: b ? b.rate + '%' : '―' }));
+        }));
+        const ps = all.filter((x) => x.rate === 100).sort((a, c) => (c.t || 0) - (a.t || 0));
+        perfect.replaceChildren(...(ps.length ? ps.map((x) => h('div', { class: 'r' }, h('span', null, songTitle(x.song), h('small', { class: 'note', text: ' ' + fmtDate(x.t) })), h('span', { class: 'p', text: namesOf(x) })))
+          : [h('div', { class: 'note', text: '100%は、まだ誰も出していない' })]));
+      };
+    });
+  }
+
+  render();
 })();
 </script>
 </body>

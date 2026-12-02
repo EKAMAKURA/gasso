@@ -113,8 +113,8 @@
 
   // ---- ほかの音 ----
   const SFX = {
-    /** 音合わせの「ピッ」（hi なら高い） */
-    beep(ctx, dest, t, hi) { const g = gainNode(ctx, dest, 0); pluck(g, t, 0.002, 0.35, 0.08); osc(ctx, 'sine', hi ? 1760 : 880, g, t, t + 0.1); },
+    /** 音合わせの「ピッ」（hi なら高い。host なら親の端末の音色＝1オクターブ上の三角波。D12） */
+    beep(ctx, dest, t, hi, host) { const g = gainNode(ctx, dest, 0); pluck(g, t, 0.002, 0.35, 0.08); osc(ctx, host ? 'triangle' : 'sine', (hi ? 1760 : 880) * (host ? 2 : 1), g, t, t + 0.1); },
     /** ミス・空打ちの「ポコッ」 */
     poko(ctx, dest, t) {
       const g = gainNode(ctx, dest, 0); pluck(g, t, 0.002, 0.4, 0.1);
