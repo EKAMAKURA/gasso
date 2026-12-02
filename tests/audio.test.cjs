@@ -48,12 +48,13 @@ test('6楽器すべての作り方があり、きらきら星の全音符が組�
   for (const id of G.INST_IDS) assert.ok(AU.INST_KINDS.includes(id), id);
   for (const d of G.DRUMS) assert.ok(AU.DRUM_KINDS.includes(d), d);
   const song = G.songById('kirakira'), sec = G.beatMs(song) / 1000;
-  for (const id of G.INST_IDS) {
-    for (const n of song.parts[id]) {
+  // 楽譜は役割で引き、その役割を受け持てる楽器すべてで鳴らす（仕様 §2: 旋律・ハモリ・合いの手はピアノ・バイオリン・トランペットのくじ）
+  for (const role of G.ROLE_IDS) for (const id of (G.VOICE_ROLES.includes(role) ? G.VOICES : [role])) {
+    for (const n of song.parts[role]) {
       for (const vol of [1, 0.6]) {
         const { ctx, log } = mockCtx();
         AU.note(ctx, ctx.destination, id, n, 10.5, n.dur * sec, vol);
-        wired(ctx, log, id + ' t=' + n.t);
+        wired(ctx, log, role + '/' + id + ' t=' + n.t);
       }
     }
   }

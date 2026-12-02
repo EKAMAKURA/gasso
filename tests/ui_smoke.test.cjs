@@ -182,8 +182,9 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     // 抽選
     await until(() => users.every((u) => has(u, /あなたの楽器は/)), '抽選の画面');
     jumpTo(view().st.start + 2600);
-    const insts = view().st.inst;
-    await until(() => users.every((u, i) => has(u, /★/) && has(u, new RegExp(SG.instById(insts[pids()[i]]).role))), '自分の楽器と★・役割');
+    const roles = view().st.role;
+    await until(() => users.every((u, i) => has(u, /★/) && has(u, new RegExp(SG.roleById(roles[pids()[i]]).name + '担当'))), '自分の役割と★');
+    assert.ok(Object.values(roles).includes('melody'), '2人でも旋律がいる');
     assert.ok(has(users[0], /この端末で伴奏する/) && !has(users[1], /この端末で伴奏する/), 'D1 の切り替えは親以外');
     noJunk(users, '抽選');
     // 試し弾き
@@ -197,7 +198,7 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     await until(() => users.every((u) => has(u, /まもなく本番/)), '本番の前');
     await until(() => users[1].au.future() > 50, '親のスマホが伴奏を予約');
     const st = view().st, pt = st.times;
-    const song = st.song, mine = st.inst[pids()[0]];
+    const song = st.song, mine = st.role[pids()[0]];
     const n0 = song.parts[mine][0];
     // はは はずらし +10ms。イベントは 40ms 前に起きた（event.timeStamp で戻す。D13）
     jumpTo(pt.S0 + n0.t * pt.beat + 10 + 40);

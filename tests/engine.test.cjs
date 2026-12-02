@@ -6,10 +6,10 @@ const G = require('../src/songs.js');
 
 const song = G.songById('kirakira');
 const T0 = 1_000_000;
-const meta = (o) => Object.assign({ players: ['a', 'b'], names: { a: 'A', b: 'B' }, host: 'a', song: 'kirakira', inst: ['piano', 'bass'], tune: true, ver: 1, createdAt: T0 }, o || {});
+const meta = (o) => Object.assign({ players: ['a', 'b'], names: { a: 'A', b: 'B' }, host: 'a', song: 'kirakira', roles: ['melody', 'bass'], inst: ['piano', 'bass'], tune: true, ver: E.ENGINE_VER, createdAt: T0 }, o || {});
 const to = (f, t) => ({ k: 'to', f, t });
-const nOf = (inst) => song.parts[inst].length;
-const res = (inst, t, o) => Object.assign({ p: nOf(inst), o: 0, m: 0, x: 0, n: nOf(inst), t }, o || {});
+const nOf = (role) => song.parts[role].length; // 音符の数は役割（パート）で引く（仕様 §2）
+const res = (role, t, o) => Object.assign({ p: nOf(role), o: 0, m: 0, x: 0, n: nOf(role), t }, o || {});
 
 /** tune→draw→trial→play の to を並べる（全員 ok は使わない） */
 function toPlay(m) {
@@ -73,7 +73,7 @@ test('結果: wait より前に全員の res が届けば wait はすぐ終わ�
   const m = meta();
   const { log, times } = toPlay(m);
   const end = times.pt.end;
-  const r = { a: res('piano', end + 100), b: res('bass', end + 200, { p: nOf('bass') - 4, m: 4 }) };
+  const r = { a: res('melody', end + 100), b: res('bass', end + 200, { p: nOf('bass') - 4, m: 4 }) };
   let st = E.replay(m, { log, res: r });
   assert.equal(st.phase, 'play'); assert.deepEqual(st.done, { a: true, b: true });
   log.push(to('play', end + 1500));
@@ -90,15 +90,15 @@ test('res の検査: 時刻（S より前）・数・形、参加者でない pi
   const { log, times } = toPlay(m);
   const S = times.pt.S;
   log.push(to('play', times.pt.end + 1500), to('wait', times.pt.end + 11500));
-  const check = (rb) => E.replay(m, { log, res: { a: res('piano', S + 10), b: rb, z: res('bass', S) } }).result.per[1].c;
+  const check = (rb) => E.replay(m, { log, res: { a: res('melody', S + 10), b: rb, z: res('bass', S) } }).result.per[1].c;
   assert.equal(check(res('bass', S - 1)), null, 'S より前');
   assert.equal(check(res('bass', S, { n: nOf('bass') + 1 })), null, '音符の数違い');
   assert.equal(check(res('bass', S, { p: 1 })), null, 'p+o+m≠n');
   assert.equal(check(res('bass', S, { x: 1000 })), null, '999 超');
   assert.equal(check(res('bass', S, { x: 1.5 })), null, '整数でない');
-  assert.equal(check(res('piano', S)), null, '別の楽器の数');
+  assert.equal(check(res('melody', S)), null, '別の役割の数');
   assert.ok(check(res('bass', S, { x: 3 })));
-  const st = E.replay(m, { log, res: { a: res('piano', S + 10), z: res('bass', S) } });
+  const st = E.replay(m, { log, res: { a: res('melody', S + 10), z: res('bass', S) } });
   assert.deepEqual(Object.keys(st.result.awards.nomiss), ['0']);
 });
 
@@ -107,7 +107,7 @@ test('wait が to で終わったあとに届いた res は入らない（同じ
   const { log, times } = toPlay(m);
   const wEnd = times.pt.end + 1500 + 10000;
   log.push(to('play', times.pt.end + 1500), to('wait', wEnd));
-  const r = { a: res('piano', times.pt.end + 100), b: res('bass', wEnd + 1) };
+  const r = { a: res('melody', times.pt.end + 100), b: res('bass', wEnd + 1) };
   const st = E.replay(m, { log, res: r });
   assert.equal(st.result.per[1].c, null);
   assert.equal(st.result.per[0].rate, 1);
@@ -115,29 +115,57 @@ test('wait が to で終わったあとに届いた res は入らない（同じ
   assert.deepEqual(E.replay(m, { log, res: r }), st);
 });
 
-test('楽器の割り当て（1・5・6・7・8人）', () => {
+test('役割と楽器の割り当て（1〜8人）: 旋律が必ずいる・配る順・楽器のくじ', () => {
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const n of [1, 5, 6, 7, 8]) for (let k = 0; k < 30; k++) {
-    const inst = E.drawInst(n, rnd);
-    assert.equal(inst.length, n);
-    assert.equal(new Set(inst).size, Math.min(n, 6), n + '人');
+  const melodyInst = new Set();
+  for (let n = 1; n <= 8; n++) for (let k = 0; k < 40; k++) {
+    const { roles, inst } = E.drawRoles(n, rnd);
+    assert.equal(roles.length, n); assert.equal(inst.length, n);
+    assert.ok(roles.includes('melody'), n + '人でも旋律がいる');
+    assert.deepEqual(roles.slice().sort(), G.rolesFor(n).sort(), n + '人の役割');
+    roles.forEach((r, i) => { if (G.VOICE_ROLES.includes(r)) assert.ok(G.VOICES.includes(inst[i])); else assert.equal(inst[i], r); });
+    melodyInst.add(inst[roles.indexOf('melody')]);
     const ps = Array.from({ length: n }, (_, i) => 'p' + i);
-    assert.equal(E.badMeta(meta({ players: ps, host: 'p0', inst })), null);
+    assert.equal(E.badMeta(meta({ players: ps, host: 'p0', roles, inst })), null);
   }
+  assert.deepEqual([...melodyInst].sort(), ['piano', 'trumpet', 'violin'], '旋律の楽器は3つともくじで出る');
 });
 
-test('不正な meta で止まる', () => {
+test('不正な meta で止まる（理由まで確かめる）', () => {
   const bad = [
-    { players: [] }, { players: ['a', 'a'], inst: ['piano', 'bass'] }, { host: 'z' }, { song: 'kaeru' }, { song: 'nope' },
-    { inst: ['piano'] }, { inst: ['piano', 'piano'] }, { inst: ['piano', 'flute'] }, { tune: 1 }, { createdAt: 'x' },
-    { players: 'abcdefghi'.split(''), host: 'a', inst: 'abcdefghi'.split('').map((_, i) => G.INST_IDS[i % 6]) },
-    { players: 'abcdefg'.split(''), host: 'a', inst: ['piano', 'piano', 'bass', 'bass', 'violin', 'guitar', 'trumpet'] },
+    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'kaeru' }, '曲'], [{ song: 'nope' }, '曲'],
+    [{ roles: undefined }, '役割'], [{ roles: ['melody'] }, '役割'], [{ roles: ['bass', 'percussion'], inst: ['bass', 'percussion'] }, '役割'],
+    [{ roles: ['melody', 'melody'], inst: ['piano', 'piano'] }, '役割'],
+    [{ inst: ['piano'] }, '楽器'], [{ inst: ['guitar', 'bass'] }, '楽器'], [{ inst: ['piano', 'guitar'] }, '楽器'],
+    [{ players: ['a', 'b', 'c', 'd', 'e'], roles: ['melody', 'bass', 'percussion', 'guitar', 'harmony'], inst: ['piano', 'bass', 'percussion', 'guitar', 'piano'] }, '楽器'],
+    [{ players: 'abcdefg'.split(''), roles: G.rolesFor(7), inst: ['piano', 'bass', 'percussion', 'guitar', 'violin', 'trumpet', 'violin'] }, '楽器'],
+    [{ tune: 1 }, '時刻'], [{ createdAt: 'x' }, '時刻'],
+    [{ players: 'abcdefghi'.split(''), roles: G.rolesFor(8).concat(['bass']), inst: G.rolesFor(8).concat(['bass']) }, '参加者'],
   ];
-  for (const o of bad) { const st = E.replay(meta(o), {}); assert.ok(st.stopped, JSON.stringify(o)); assert.equal(st.deadline, null); }
+  for (const [o, why] of bad) { const st = E.replay(meta(o), {}); assert.equal(st.stopped, why, JSON.stringify(o)); assert.equal(st.deadline, null); }
   assert.ok(E.replay(null, {}).stopped);
+  assert.equal(E.badMeta(meta({ players: 'abcdefg'.split(''), roles: G.rolesFor(7), inst: ['piano', 'bass', 'percussion', 'guitar', 'violin', 'trumpet', 'piano'] })), null, '7人: 旋律2人は同じ楽器');
 });
 
-test('伴奏になる楽器', () => {
-  const st = E.replay(meta(), {});
-  assert.deepEqual(E.accompOf(st), ['percussion', 'guitar', 'trumpet', 'violin']);
+test('旋律＝トランペット・ハモリ＝ピアノの卓: 楽譜は役割で引き、res の n が合う', () => {
+  const m = meta({ players: ['a', 'b', 'c', 'd', 'e'], roles: ['harmony', 'bass', 'melody', 'guitar', 'percussion'], inst: ['piano', 'bass', 'trumpet', 'guitar', 'percussion'] });
+  const { log, times } = toPlay(m);
+  const end = times.pt.end;
+  const r = { a: res('harmony', end), b: res('bass', end), c: res('melody', end), d: res('guitar', end), e: res('percussion', end) };
+  log.push(to('play', end + 1500));
+  const st = E.replay(m, { log, res: r });
+  assert.equal(st.phase, 'result'); assert.equal(st.result.rate, 100);
+  assert.deepEqual(st.role, { a: 'harmony', b: 'bass', c: 'melody', d: 'guitar', e: 'percussion' });
+  assert.equal(st.inst.c, 'trumpet');
+  assert.deepEqual(st.result.per.map((x) => x.role + ':' + x.inst), ['harmony:piano', 'bass:bass', 'melody:trumpet', 'guitar:guitar', 'percussion:percussion']);
+  const wrong = E.replay(m, { log: log.concat([to('wait', end + 1500 + 10000)]), res: Object.assign({}, r, { c: res('fills', end) }) });
+  assert.equal(wrong.phase, 'result');
+  assert.equal(wrong.result.per[2].c, null, '別の役割の音符の数は無効');
+  assert.deepEqual(E.accompOf(st), [], '4人以上は伴奏なし');
+});
+
+test('伴奏になる役割: 誰も持っていないベース・パーカッション・ギターだけ', () => {
+  assert.deepEqual(E.accompOf(E.replay(meta({ players: ['a'], roles: ['melody'], inst: ['violin'] }), {})), ['bass', 'percussion', 'guitar']);
+  assert.deepEqual(E.accompOf(E.replay(meta(), {})), ['percussion', 'guitar']);
+  assert.deepEqual(E.accompOf(E.replay(meta({ players: ['a', 'b', 'c'], roles: ['percussion', 'melody', 'bass'], inst: ['percussion', 'trumpet', 'bass'] }), {})), ['guitar']);
 });

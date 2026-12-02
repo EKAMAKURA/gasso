@@ -164,7 +164,10 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     return el;
   }
   const instName = (id) => (SG.instById(id) || { name: '？' }).name;
-  const starsOf = (id) => '★'.repeat((SG.instById(id) || { stars: 0 }).stars);
+  // ★・役割の名前と説明は役割で引く（仕様 §2）。楽器の名前・絵・色は楽器で引く
+  const starsOf = (role) => '★'.repeat((SG.roleById(role) || { stars: 0 }).stars);
+  const roleName = (role) => (SG.roleById(role) || { name: '？' }).name;
+  const who = (st, p) => { const i = instName(st.inst[p]), r = roleName(st.role[p]); return SG.VOICE_ROLES.includes(st.role[p]) ? i + '・' + r : i; }; // ベース・リズム・ギターは楽器名だけ（実装レビュー 低1）
   let toastTimer;
   function toast(msg, bad) {
     const t = document.getElementById('toast');
@@ -485,7 +488,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       const akey = key + ':acc';
       if (isSpeaker(table) && !S.played[akey]) { // 伴奏（誰も持っていないパート）を全部予約。過ぎた音符は鳴らさない
         const b = busOf(true);
-        for (const inst of E.accompOf(st)) for (const n of song.parts[inst]) {
+        for (const inst of E.accompOf(st)) for (const n of song.parts[inst]) { // 伴奏の役割は楽器と同じ名前（ベース・パーカッション・ギター）
           const w = ctxAt(pt.S0 + n.t * pt.beat, 0);
           if (w == null) continue;
           try { AU.note(AC, b, inst, n, w, n.dur * pt.beat / 1000, 1); } catch (e) { console.warn('伴奏の合成', e); }
@@ -540,7 +543,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
         h('div', { class: 'card' }, count, list),
         h('div', { class: 'card' }, h('div', { style: 'font-weight:800', text: '曲えらび' }), h('div', { class: 'seg' }, tabs), songsBox, chosen),
         startBtn,
-        h('div', { class: 'note center', text: '待合室の誰でも押せます。押した人が「親」になり、親のスマホが伴奏を鳴らします' }),
+        h('div', { class: 'note center', text: '待合室の誰でも押せます。押した人が「親」になり、人数が少ないときは親のスマホがベース・リズム・ギターの伴奏を鳴らします' }),
         h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '殿堂を見る'),
         connLine());
       paint();
@@ -629,16 +632,16 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   const ROULETTE = 2500;
   function renderDraw(table, st) {
     show('draw:' + table.id + ':' + (S.accomp === table.id ? 1 : 0), (root) => {
-      const mine = st.inst[S.me], acc = E.accompOf(st);
+      const mine = st.inst[S.me], role = st.role[S.me], acc = E.accompOf(st);
       const big = h('div', { class: 'center', style: 'display:flex;flex-direction:column;align-items:center;gap:6px' });
-      const all = h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: instName(st.inst[p]) }))));
+      const all = h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: who(st, p) }))));
       const showMine = () => big.replaceChildren(instEl(mine, 96), h('div', { class: 'head', style: 'font-size:32px', text: instName(mine) }),
-        h('div', { class: 'stars', text: starsOf(mine) }), h('div', { style: 'font-weight:700', text: SG.instById(mine).role }));
+        h('div', { style: 'font-weight:800;font-size:20px', text: roleName(role) + '担当' }), h('div', { class: 'stars', text: starsOf(role) }), h('div', { style: 'font-weight:700', text: SG.roleById(role).desc }));
       put(root,
         h('div', { class: 'head center', style: 'font-size:26px', text: 'あなたの楽器は…' }),
         big,
         h('div', { class: 'card' }, h('div', { style: 'font-weight:800', text: songTitle(table.meta.song) + ' のメンバー' }), all,
-          h('div', { class: 'note', text: acc.length ? '伴奏（' + acc.map(instName).join('・') + '）は' + nameOf(st, table.meta.host) + 'のスマホが鳴らします' : '全部の楽器がそろっています' })),
+          h('div', { class: 'note', text: acc.length ? '伴奏（' + acc.map(roleName).join('・') + '）は' + nameOf(st, table.meta.host) + 'のスマホが鳴らします' : '伴奏なし。全員の音で1曲になります' })),
         accompBox(table, st), unlockBar(), abortButton(table, st));
       let shown = false;
       S.tick = () => {
@@ -666,15 +669,15 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   }
   const DRUM_NAMES = { kick: 'ドン', snare: 'タン', hihat: 'チッ', cymbal: 'シャーン' };
   const GUITAR_NAMES = { strumLo: 'ジャーン↓', strumHi: 'ジャーン↑', chuck: 'チャッ', arp: 'ポロン' };
-  function padLabel(inst, l) {
-    if (inst === 'percussion') return (l + 1) + ' ' + DRUM_NAMES[SG.DRUMS[l]];
-    if (inst === 'guitar') return (l + 1) + ' ' + GUITAR_NAMES[SG.GUITAR_KINDS[l]];
+  function padLabel(role, l) {
+    if (role === 'percussion') return (l + 1) + ' ' + DRUM_NAMES[SG.DRUMS[l]];
+    if (role === 'guitar') return (l + 1) + ' ' + GUITAR_NAMES[SG.GUITAR_KINDS[l]];
     return String(l + 1);
   }
-  function pads(inst, onTap) {
+  function pads(role, onTap) {
     const box = h('div', { class: 'pads' });
     for (let l = 0; l < 4; l++) {
-      const b = h('button', { class: 'b' + l, 'aria-label': 'ボタン' + (l + 1) }, padLabel(inst, l));
+      const b = h('button', { class: 'b' + l, 'aria-label': 'ボタン' + (l + 1) }, padLabel(role, l));
       b.addEventListener('pointerdown', (e) => { if (e && e.preventDefault) e.preventDefault(); onTap(l, e); });
       box.append(b);
     }
@@ -687,16 +690,16 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   function poko() { const ac = audio(); if (!ac || ac.state !== 'running') return; try { AU.SFX.poko(ac, busOf(false), ac.currentTime); } catch (e) { console.warn('音の合成', e); } }
   function renderTrial(table, st) {
     show('trial:' + table.id + ':' + (S.accomp === table.id ? 1 : 0), (root) => {
-      const mine = st.inst[S.me], song = st.song, beat = SG.beatMs(song);
-      const picks = lanePicks(song.parts[mine]);
+      const mine = st.inst[S.me], role = st.role[S.me], song = st.song, beat = SG.beatMs(song);
+      const picks = lanePicks(song.parts[role]); // 楽譜は役割、音色は楽器
       const left = h('div', { class: 'big center', style: 'font-size:40px' });
       put(root,
-        h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(mine, 44), h('b', { text: instName(mine) })), h('span', { class: 'stars', text: starsOf(mine) })),
+        h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(mine, 44), h('b', { text: instName(mine) + '・' + roleName(role) })), h('span', { class: 'stars', text: starsOf(role) })),
         h('div', { class: 'head center', style: 'font-size:28px', text: '試し弾き' }),
         h('div', { class: 'card center' }, h('div', { style: 'font-weight:700', text: '4つのボタンを押して、音を確かめてね' }),
-          h('div', { class: 'note', text: mine === 'percussion' || mine === 'guitar' ? 'ボタンごとに音の種類が違うよ' : '左ほど低い音。落ちてくる音符と同じ列のボタンを押すよ' })),
+          h('div', { class: 'note', text: role === 'percussion' || role === 'guitar' ? 'ボタンごとに音の種類が違うよ' : '左ほど低い音。落ちてくる音符と同じ列のボタンを押すよ' })),
         left,
-        pads(mine, (l) => { audio(); if (picks[l]) playNoteNow(mine, picks[l], beat, 1); else poko(); }),
+        pads(role, (l) => { audio(); if (picks[l]) playNoteNow(mine, picks[l], beat, 1); else poko(); }),
         accompBox(table, st), unlockBar(), abortButton(table, st));
       S.tick = () => { const v = S.view.st; if (!v || v.phase !== 'trial') return; const t = Math.min(10, secsLeft(v.deadline)); left.textContent = serverNow() < v.start + T.TRIAL_SHOW ? '…' : 'のこり ' + t + '秒'; };
       S.tick();
@@ -709,9 +712,9 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   function playState(table, st) {
     const tid = table.id;
     if (!S.plays[tid]) {
-      const song = st.song, pt = st.times, inst = st.inst[S.me];
-      const notes = song.parts[inst].map((n) => Object.assign({}, n, { ms: n.t * pt.beat }));
-      S.plays[tid] = { inst, notes, judge: new J.Judge(notes), anchor: null, done: false, counts: null, sent: false, sending: false, lastTry: 0, last: null };
+      const song = st.song, pt = st.times, inst = st.inst[S.me], role = st.role[S.me];
+      const notes = song.parts[role].map((n) => Object.assign({}, n, { ms: n.t * pt.beat })); // 楽譜は役割、音色は楽器
+      S.plays[tid] = { inst, role, notes, judge: new J.Judge(notes), anchor: null, done: false, counts: null, sent: false, sending: false, lastTry: 0, last: null };
       for (const k of Object.keys(S.plays)) if (k !== tid) delete S.plays[k];
     }
     return S.plays[tid];
@@ -755,10 +758,10 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       };
       put(root,
         h('div', { class: 'ptop' },
-          h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(P.inst, 34), h('b', { text: instName(P.inst) })), h('b', { text: song.title })),
+          h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(P.inst, 34), h('b', { text: instName(P.inst) + '・' + roleName(P.role) })), h('b', { text: song.title })),
           h('div', { class: 'timebar' }, fill)),
         stage,
-        pads(P.inst, onTap),
+        pads(P.role, onTap),
         h('div', { style: 'padding:0 12px;display:flex;flex-direction:column' }, accompBox(table, st), abortButton(table, st)),
         unlockBar());
       S.frame = () => {
@@ -846,7 +849,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
           h('div', { class: 'note', text: '称号' }),
           h('div', { class: 'big', style: 'font-size:24px', text: R.title }),
           h('div', { class: 'note', text: R.next ? 'あと' + R.next.need + '%で『' + R.next.title + '』' : '最高の称号です！' })),
-        h('div', { class: 'res' }, R.per.map((x) => h('div', { class: 'r' }, instEl(x.inst, 32), h('span', null, nameOf(st, x.pid), h('small', { class: 'note', text: ' ' + instName(x.inst) })),
+        h('div', { class: 'res' }, R.per.map((x) => h('div', { class: 'r' }, instEl(x.inst, 32), h('span', null, nameOf(st, x.pid), h('small', { class: 'note', text: ' ' + instName(x.inst) + '・' + roleName(x.role) })),
           h('span', { class: 'p', text: x.c ? Math.floor(x.rate * 100 + 1e-9) + '%' : '記録なし' })))),
         h('div', { class: 'awards' }, Object.keys(AWARD_NAMES).map((k) => h('div', null, h('b', { text: AWARD_NAMES[k] }), R.awards[k] && R.awards[k].length ? R.awards[k].map((p) => nameOf(st, p)).join('・') : '―'))),
         hallNote,
@@ -883,7 +886,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
         h('div', { class: 'head', style: 'font-size:24px', text: 'ただいま合奏中' }),
         h('div', { class: 'card' }, h('div', { style: 'font-weight:700', text: '次の演奏から参加できます。終わるまで少し待ってね。' }),
           h('div', { class: 'note', text: songTitle(table.meta.song) + '・' + PHASE_NAMES[st.phase] })),
-        h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: instName(st.inst[p]) })))),
+        h('div', { class: 'res' }, st.P.map((p) => h('div', { class: 'r' }, instEl(st.inst[p], 32), h('span', { text: nameOf(st, p) }), h('span', { class: 'p', text: who(st, p) })))),
         abortButton(table, st), connLine());
       return null;
     });

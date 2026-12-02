@@ -25,7 +25,7 @@ const client = () => new F.DbClient(base, fk + '/' + G.ID);
 const tree = () => ((mock.tree() || {})[fk] || {})[G.ID] || {};
 const view = () => G.derive(tree());
 const people = (n, from) => Array.from({ length: n }, (_, i) => ({ pid: 'p' + (i + (from || 0)), name: 'ひと' + (i + (from || 0)) }));
-const nOf = (song, inst) => S.songById(song).parts[inst].length;
+const nOf = (song, role) => S.songById(song).parts[role].length; // 音符の数は役割で引く（仕様 §2）
 
 /**
  * 1ゲームを通す。countsOf(table, st, pid) → {p,o,m,x}（null なら結果を書かない）。tune は全員 OK で早締め、ほかは duty の to
@@ -44,7 +44,7 @@ async function playThrough(db, countsOf) {
       NOW = st.times.end + 100;
       for (const p of st.P) {
         const c = countsOf(table, st, p);
-        if (c) assert.ok(await G.Actions.res(db, table.id, p, Object.assign({ n: nOf(table.meta.song, st.inst[p]) }, c)), '結果を書けた');
+        if (c) assert.ok(await G.Actions.res(db, table.id, p, Object.assign({ n: nOf(table.meta.song, st.role[p]) }, c)), '結果を書けた');
       }
     }
     NOW = Math.max(NOW, st.deadline + G.TO_GRACE);
@@ -54,7 +54,7 @@ async function playThrough(db, countsOf) {
   }
   throw new Error('終わらない');
 }
-const perfect = (table, st, p) => ({ p: nOf(table.meta.song, st.inst[p]), o: 0, m: 0, x: 0 });
+const perfect = (table, st, p) => ({ p: nOf(table.meta.song, st.role[p]), o: 0, m: 0, x: 0 });
 
 for (const n of [1, 3, 8]) {
   test(n + '人で通し → 殿堂 → もう1回（音合わせを飛ばし、親を引き継ぐ）', async () => {
@@ -69,13 +69,14 @@ for (const n of [1, 3, 8]) {
     assert.equal(table.meta.tune, n > 1, '1人は音合わせなし');
     assert.equal(st.phase, n > 1 ? 'tune' : 'draw');
     assert.equal(new Set(table.meta.inst).size, Math.min(n, 6));
+    assert.ok(table.meta.roles.includes('melody'), n + '人でも旋律がいる'); assert.deepEqual(table.meta.roles.slice().sort(), S.rolesFor(n).sort());
     // p0 は全部ぴったり、p1 は半分ミス、ほかは書かない（記録なし）
     ({ table, st } = await playThrough(db, (tb, s, p) => {
       if (p === 'p0') return perfect(tb, s, p);
-      if (p === 'p1') { const k = nOf(tb.meta.song, s.inst[p]); return { p: k - Math.floor(k / 2), o: 0, m: Math.floor(k / 2), x: 0 }; }
+      if (p === 'p1') { const k = nOf(tb.meta.song, s.role[p]); return { p: k - Math.floor(k / 2), o: 0, m: Math.floor(k / 2), x: 0 }; }
       return null;
     }));
-    const k1 = n > 1 ? nOf('kirakira', st.inst.p1) : 0;
+    const k1 = n > 1 ? nOf('kirakira', st.role.p1) : 0;
     const expect = n > 1 ? Math.floor(((1 + (k1 - Math.floor(k1 / 2)) / k1) / 2) * 100 + 1e-9) : 100;
     assert.equal(st.result.rate, expect, '一致率（記録のある人だけ）');
     assert.equal(st.result.per.filter((x) => x.c).length, Math.min(n, 2));
@@ -164,9 +165,11 @@ test('ルール: 決まっていない場所・形の違う記録は拒否', asy
   await assert.rejects(db.put(T + '/log/a0', { p: 'p0', k: 'next', f: 'tune', t: SV }), F.DeniedError, 'k は to だけ');
   await assert.rejects(db.put(T + '/after', { k: 'x', by: 'p0', t: SV }), F.DeniedError);
   // meta: 参加者と楽器の数が違う・9人
-  const mt = (o) => Object.assign({ players: ['a', 'b'], names: { a: 'A', b: 'B' }, host: 'a', song: 'kirakira', inst: ['piano', 'bass'], tune: true, ver: 1, createdAt: SV }, o);
+  const mt = (o) => Object.assign({ players: ['a', 'b'], names: { a: 'A', b: 'B' }, host: 'a', song: 'kirakira', roles: ['melody', 'bass'], inst: ['piano', 'bass'], tune: true, ver: 1, createdAt: SV }, o);
+  await assert.rejects(db.put('tables/zz4/meta', mt({ roles: ['melody'] })), F.DeniedError, '役割の数');
+  await assert.rejects(db.put('tables/zz5/meta', mt({ roles: undefined })), F.DeniedError, '役割がない');
   await assert.rejects(db.put('tables/zz1/meta', mt({ inst: ['piano'] })), F.DeniedError, '楽器の数');
-  await assert.rejects(db.put('tables/zz2/meta', mt({ players: 'abcdefghi'.split(''), inst: 'abcdefghi'.split('').map(() => 'piano') })), F.DeniedError, '9人');
+  await assert.rejects(db.put('tables/zz2/meta', mt({ players: 'abcdefghi'.split(''), roles: 'abcdefghi'.split('').map(() => 'melody'), inst: 'abcdefghi'.split('').map(() => 'piano') })), F.DeniedError, '9人');
   await assert.rejects(db.put('tables/zz3/meta', mt({ tune: 'yes' })), F.DeniedError);
   await assert.rejects(G.Actions.start(db, Object.assign({}, tree(), { current: null }), people(9), 'p0', lcg(1), NOW), /8人まで/);
   // 殿堂: 曲・pass の不一致、current の tid と違う名前

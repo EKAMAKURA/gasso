@@ -23,8 +23,8 @@
     const enumOf = (p, vals) => '(' + vals.map((v) => "newData.child('" + p + "').val() === " + JSON.stringify(v)).join(' || ') + ')';
     const num = (p, lo, hi) => "newData.child('" + p + "').isNumber() && newData.child('" + p + "').val() >= " + lo + " && newData.child('" + p + "').val() <= " + hi;
     const only = (names, extra) => { const o = {}; for (const n of names) o[n] = { '.validate': true }; o.$other = { '.validate': false }; return Object.assign(o, extra || {}); };
-    // 参加者の数と楽器の数が同じ（n=1〜8 のどれか）
-    const sameN = '(' + Array.from({ length: E.MAX_PLAYERS }, (_, i) => "(newData.child('players/" + i + "').exists() && !newData.child('players/" + (i + 1) + "').exists() && newData.child('inst/" + i + "').exists() && !newData.child('inst/" + (i + 1) + "').exists())").join(' || ') + ')';
+    // 参加者の数と役割・楽器の数が同じ（n=1〜8 のどれか）
+    const sameN = '(' + Array.from({ length: E.MAX_PLAYERS }, (_, i) => "(newData.child('players/" + i + "').exists() && !newData.child('players/" + (i + 1) + "').exists() && newData.child('roles/" + i + "').exists() && !newData.child('roles/" + (i + 1) + "').exists() && newData.child('inst/" + i + "').exists() && !newData.child('inst/" + (i + 1) + "').exists())").join(' || ') + ')';
     const hallTid = "newData.child('tid').val()";
     const cnt = ['p', 'o', 'm', 'x', 'n'];
     return {
@@ -50,9 +50,9 @@
           '.write': '!newData.exists()', // テーブルごと消す（中止・片付け）だけ
           meta: Object.assign({
             '.write': '!data.exists()',
-            '.validate': "newData.hasChildren(['players','names','host','song','inst','tune','ver','createdAt']) && " + sameN +
+            '.validate': "newData.hasChildren(['players','names','host','song','roles','inst','tune','ver','createdAt']) && " + sameN +
               " && newData.child('host').isString() && " + str('song', 20) + " && newData.child('tune').isBoolean() && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
-          }, only(['players', 'names', 'icons', 'host', 'song', 'inst', 'tune', 'ver', 'createdAt'])),
+          }, only(['players', 'names', 'icons', 'host', 'song', 'roles', 'inst', 'tune', 'ver', 'createdAt'])),
           ok: { $pid: Object.assign({ '.write': once(member), '.validate': "newData.hasChildren(['t']) && " + tNow }, only(['t'])) },
           res: {
             $pid: Object.assign({
@@ -83,7 +83,7 @@
   function parseTable(tid, raw) {
     if (!raw || !raw.meta) return null;
     const m = raw.meta;
-    const meta = { players: arr(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, song: m.song, inst: arr(m.inst), tune: m.tune, ver: m.ver, createdAt: m.createdAt };
+    const meta = { players: arr(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, song: m.song, roles: arr(m.roles), inst: arr(m.inst), tune: m.tune, ver: m.ver, createdAt: m.createdAt };
     return { id: tid, meta, log: F.seq(raw.log, 'a'), ok: raw.ok || {}, res: raw.res || {}, after: raw.after || null };
   }
   /** 木から今のテーブルと状態。table が null なら待合室 */
@@ -148,7 +148,8 @@
       const players = online.map((p) => p.pid);
       const sx = songId && G.songById(songId);
       const song = sx && sx.ready ? songId : pickSong(tree && tree.settings, rnd);
-      const meta = { players, names, icons, host: players.includes(host) ? host : players[0], song, inst: E.drawInst(n, rnd), tune: needTune(players, prevPlayers || null), ver: E.ENGINE_VER, createdAt: F.SERVER_TIME };
+      const lot = E.drawRoles(n, rnd);
+      const meta = { players, names, icons, host: players.includes(host) ? host : players[0], song, roles: lot.roles, inst: lot.inst, tune: needTune(players, prevPlayers || null), ver: E.ENGINE_VER, createdAt: F.SERVER_TIME };
       const tid = F.newId();
       await db.put('tables/' + tid + '/meta', meta);
       let ok = false;

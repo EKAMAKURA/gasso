@@ -40,6 +40,11 @@
     osc(ctx, 'triangle', f, lp, t, t + d + 0.05);
     const g2 = gainNode(ctx, lp, 0.35); osc(ctx, 'sine', f * 2, g2, t, t + d + 0.05);
     const g3 = gainNode(ctx, lp, 0.6); osc(ctx, 'sine', f, g3, t, t + d + 0.05);
+    // 打鍵の明るさ（倍音）。スマホのスピーカーは低い基音が弱く、三角波だけだと伴奏に埋もれる（仕様 §14）
+    const gb = gainNode(ctx, g, 0.45);
+    const lb = filter(ctx, 'lowpass', Math.min(f * 8, 9000), 1, gb);
+    lb.frequency.setValueAtTime(Math.min(f * 8, 9000), t); lb.frequency.exponentialRampToValueAtTime(Math.max(f * 2.5, 400), t + Math.min(0.5, d));
+    osc(ctx, 'sawtooth', f, lb, t, t + d + 0.05);
   };
   S.violin = (ctx, out, f, t, len) => {
     const a = Math.min(0.12, len / 3), s = Math.max(0.02, len - a - 0.05);

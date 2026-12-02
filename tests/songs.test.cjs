@@ -5,8 +5,16 @@ const G = require('../src/songs.js');
 
 const kira = G.songById('kirakira');
 
-test('楽器は6つ、ドラム・ギターのボタンは4つずつ', () => {
+test('楽器は6つ、役割は6つ（配る順）、ドラム・ギターのボタンは4つずつ', () => {
   assert.equal(G.INSTRUMENTS.length, 6);
+  assert.deepEqual(G.ROLE_IDS, ['melody', 'bass', 'percussion', 'guitar', 'harmony', 'fills']);
+  assert.deepEqual(G.ROLES.map((r) => r.stars), [3, 1, 1, 2, 3, 2]);
+  assert.deepEqual(G.rolesFor(1), ['melody']);
+  assert.deepEqual(G.rolesFor(3), ['melody', 'bass', 'percussion']);
+  assert.deepEqual(G.rolesFor(6), G.ROLE_IDS);
+  assert.deepEqual(G.rolesFor(7), G.ROLE_IDS.concat(['melody']));
+  assert.deepEqual(G.rolesFor(8), G.ROLE_IDS.concat(['melody', 'bass']));
+  assert.deepEqual(G.ACCOMP_ROLES, ['bass', 'percussion', 'guitar']);
   assert.deepEqual(G.DRUMS, ['kick', 'snare', 'hihat', 'cymbal']);
   assert.equal(G.GUITAR_KINDS.length, 4);
 });
@@ -41,7 +49,8 @@ test('きらきら星: メロディは12小節、各小節4拍', () => {
 
 test('きらきら星: 全パートの音符が曲の中にあり、時刻順、レーン0〜3', () => {
   const beats = G.songBeats(kira);
-  for (const id of G.INST_IDS) {
+  assert.deepEqual(Object.keys(kira.parts).sort(), G.ROLE_IDS.slice().sort(), 'パートは役割ごと');
+  for (const id of G.ROLE_IDS) {
     const p = kira.parts[id];
     assert.ok(p.length > 0, id);
     for (let i = 0; i < p.length; i++) {
@@ -56,32 +65,37 @@ test('きらきら星: 全パートの音符が曲の中にあり、時刻順、
 
 test('きらきら星: 音符の数（配置の約束どおり）', () => {
   const P = kira.parts;
-  assert.equal(P.piano.length, 42); // 各小節 4/3音: A(14)+B(7)+B(7)+A(14)
+  assert.equal(P.melody.length, 42); // 各小節 4/3音: A(14)+B(7)+B(7)+A(14)
+  assert.equal(P.harmony.length, 24); // 全部の小節で2拍ずつ（U7）
   assert.equal(P.bass.length, 24); // 小節あたり2
   assert.equal(P.percussion.length, 49); // 4×12＋シンバル1
-  assert.equal(P.trumpet.length, 15); // 5か所×3
+  assert.equal(P.fills.length, 15); // 5か所×3
   // ギター: ジャーン24＋チャッ（9〜12小節×2=8）＋アルペジオ3
   assert.equal(P.guitar.length, 35);
   assert.equal(P.guitar.filter((n) => n.kind === 'chuck').length, 8);
   assert.equal(P.guitar.filter((n) => n.kind === 'arp').length, 3);
 });
 
-test('きらきら星: バイオリンは5〜8小節でメロディ、ほかは3度下か6度下（コードの音）を2拍ずつ', () => {
-  const v = kira.parts.violin, p = kira.parts.piano;
+test('きらきら星: 旋律はメロディの音だけ、ハモリは全部の小節で3度下か6度下（コードの音）を2拍ずつ', () => {
+  const v = kira.parts.harmony, p = kira.parts.melody;
   const inBar = (arr, b) => arr.filter((n) => n.t >= b * 4 && n.t < b * 4 + 4);
-  for (const b of [4, 5, 6, 7]) assert.deepEqual(inBar(v, b).map((n) => n.midi), inBar(p, b).map((n) => n.midi));
+  const mel = kira.melody.flat().map(([m]) => m);
+  assert.deepEqual(p.map((n) => n.midi), mel, '旋律はメロディそのまま');
+  for (let b = 0; b < 12; b++) assert.deepEqual(inBar(v, b).map((n) => [n.t - b * 4, n.dur]), [[0, 2], [2, 2]], b + 1 + '小節');
+  // 5小節: G4（C）→3度下 E4、F4（F）→3度下 D4 は F に無い→6度下 A3
+  assert.deepEqual(inBar(v, 4).map((n) => n.midi), [64, 57]);
   // 1小節: C4（コードC。3度下 A3 は C に無い→6度下 E3）、G4（C。3度下 E4）
   assert.deepEqual(inBar(v, 0).map((n) => [n.t, n.dur, n.midi]), [[0, 2, 52], [2, 2, 64]]);
   // ハモリの音はすべてその2拍のコードの音
   const PC = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2] };
   for (const n of v) {
-    const b = Math.floor(n.t / 4); if (b >= 4 && b <= 7) continue;
+    const b = Math.floor(n.t / 4);
     assert.ok(PC[kira.chords[b][(n.t % 4) / 2]].includes(n.midi % 12), 't=' + n.t);
   }
 });
 
 test('同じパートの同じ時刻の音符はレーンが違う（判定 D5 の前提）', () => {
-  for (const id of G.INST_IDS) {
+  for (const id of G.ROLE_IDS) {
     const seen = new Map();
     for (const n of kira.parts[id]) { const k = n.t; if (!seen.has(k)) seen.set(k, new Set()); assert.ok(!seen.get(k).has(n.lane), id + ' t=' + k); seen.get(k).add(n.lane); }
   }
@@ -101,8 +115,12 @@ test('レーン分け: 種類が4未満なら0から順、同じレーンの5連
   const run = G.assignLanes([60, 60, 60, 60, 60, 62, 64, 65].map((m) => ({ midi: m })));
   assert.deepEqual(run.map((n) => n.lane), [0, 1, 0, 1, 0, 1, 2, 3]);
   // 5つ以上同じレーンが続かない（きらきら星の全パート）
-  for (const id of ['piano', 'violin', 'trumpet', 'bass']) {
+  for (const id of ['melody', 'harmony', 'fills', 'bass']) {
     const p = kira.parts[id]; let r = 1;
     for (let i = 1; i < p.length; i++) { r = p[i].lane === p[i - 1].lane ? r + 1 : 1; assert.ok(r < 5, id); }
   }
+});
+
+test('伴奏になりうる役割は、同じ id の楽器がある（伴奏は役割 id で楽器を鳴らす。実装レビュー 低4）', () => {
+  for (const r of G.ACCOMP_ROLES) { assert.ok(G.INST_IDS.includes(r), r); assert.ok(!G.VOICE_ROLES.includes(r), r); }
 });

@@ -5,15 +5,32 @@
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
 
+  // 楽器（音色・絵・名前・色）。楽譜は役割で引く（仕様 §2・§14）
   const INSTRUMENTS = [
-    { id: 'percussion', name: 'パーカッション', stars: 1, role: '拍をきざむ（ドン・タン）', color: '#6CC68A' },
-    { id: 'bass', name: 'ベース', stars: 1, role: 'コードの根音を支える', color: '#5FA8E8' },
-    { id: 'guitar', name: 'ギター', stars: 2, role: 'コードをジャーンと鳴らす', color: '#F0705A' },
-    { id: 'trumpet', name: 'トランペット', stars: 2, role: '合いの手と、フレーズの決めどころ', color: '#E8B84A' },
-    { id: 'violin', name: 'バイオリン', stars: 3, role: 'ハモリと、メロディの一部', color: '#C98A4B' },
-    { id: 'piano', name: 'ピアノ', stars: 3, role: 'メロディ', color: '#F2F2F2' },
+    { id: 'percussion', name: 'パーカッション', color: '#6CC68A' },
+    { id: 'bass', name: 'ベース', color: '#5FA8E8' },
+    { id: 'guitar', name: 'ギター', color: '#F0705A' },
+    { id: 'trumpet', name: 'トランペット', color: '#E8B84A' },
+    { id: 'violin', name: 'バイオリン', color: '#C98A4B' },
+    { id: 'piano', name: 'ピアノ', color: '#F2F2F2' },
   ];
   const INST_IDS = INSTRUMENTS.map((x) => x.id);
+  // 役割（パート）。並びは人数が増えるときに配る順（仕様 §2 の表、U5）
+  const ROLES = [
+    { id: 'melody', name: '旋律', stars: 3, desc: 'メロディを弾く' },
+    { id: 'bass', name: 'ベース', stars: 1, desc: 'コードの根音を支える' },
+    { id: 'percussion', name: 'リズム', stars: 1, desc: '拍をきざむ（ドン・タン）' },
+    { id: 'guitar', name: 'ギター', stars: 2, desc: 'コードをジャーンと鳴らす' },
+    { id: 'harmony', name: 'ハモリ', stars: 3, desc: 'メロディの下でハモる' },
+    { id: 'fills', name: '合いの手', stars: 2, desc: '決めどころで「パパパーン」' },
+  ];
+  const ROLE_IDS = ROLES.map((x) => x.id);
+  const EXTRA_ROLES = ['melody', 'bass']; // 7人目・8人目に重ねる役割（仕様 §2）
+  const VOICES = ['piano', 'violin', 'trumpet']; // 旋律・ハモリ・合いの手の楽器（ゲームごとにくじ。U6）
+  const VOICE_ROLES = ['melody', 'harmony', 'fills'];
+  const ACCOMP_ROLES = ['bass', 'percussion', 'guitar']; // 伴奏になりうる役割（誰も持っていないときだけ）
+  /** n 人のときに配る役割（並びは配る順。くじで人に割り当てる前） */
+  const rolesFor = (n) => ROLE_IDS.slice(0, Math.min(n, ROLE_IDS.length)).concat(EXTRA_ROLES.slice(0, Math.max(0, n - ROLE_IDS.length)));
   const DRUMS = ['kick', 'snare', 'hihat', 'cymbal']; // パーカッションのボタン（左から）
   const GUITAR_KINDS = ['strumLo', 'strumHi', 'chuck', 'arp']; // ギターのボタン（左から）
   const GENRES = ['童謡', 'クラシック', '季節'];
@@ -58,30 +75,29 @@
 
   /**
    * メロディ（小節ごとに [音, 拍]…）とコード（小節ごとに2拍ずつ2つ）から6パートを作る（原本 §4 のきらきら星の配置）
-   * opts: { violinMelodyBars:[小節番号(1から)], trumpetBars:[], chuckFrom: 小節, arpBars:[] }
+   * 役割ごとのパート { melody, harmony, fills, guitar, bass, percussion } を返す。opts: { fillsBars:[小節番号(1から)], chuckFrom: 小節, arpBars:[] }
    */
   function arrange(melody, chords, opts) {
     const bars = melody.length;
-    const piano = [], violin = [], trumpet = [], guitar = [], bass = [], percussion = [];
+    const melodyP = [], harmony = [], fills = [], guitar = [], bass = [], percussion = [];
     const chordAt = (bar, half) => chords[bar][half];
     melody.forEach((notes, b) => {
       let t = b * 4;
-      for (const [m, d] of notes) { piano.push({ t, dur: d, midi: m }); t += d; }
+      for (const [m, d] of notes) { melodyP.push({ t, dur: d, midi: m }); t += d; }
     });
-    // バイオリン: 指定の小節はメロディ、ほかは2拍ごとにその頭の音の3度下か6度下（原本 §4。その2拍のコードの音になる方。3度下を先に、どちらでもなければ3度下）を2拍
+    // ハモリ: 全部の小節で、2拍ごとにその頭の音の3度下か6度下（原本 §4。その2拍のコードの音になる方。3度下を先に、どちらでもなければ3度下）を2拍（U7: 旋律は旋律担当だけ）
     for (let b = 0; b < bars; b++) {
-      if (opts.violinMelodyBars.includes(b + 1)) { for (const n of piano.filter((x) => x.t >= b * 4 && x.t < b * 4 + 4)) violin.push(Object.assign({}, n)); continue; }
       for (const h of [0, 2]) {
-        const head = piano.find((x) => x.t === b * 4 + h) || piano.filter((x) => x.t < b * 4 + h).pop();
+        const head = melodyP.find((x) => x.t === b * 4 + h) || melodyP.filter((x) => x.t < b * 4 + h).pop();
         const pcs = CHORD_PC[chordAt(b, h / 2)], d3 = diatonicDown(head.midi, 3), d6 = diatonicDown(head.midi, 6);
-        violin.push({ t: b * 4 + h, dur: 2, midi: pcs.includes(d3 % 12) || !pcs.includes(d6 % 12) ? d3 : d6 });
+        harmony.push({ t: b * 4 + h, dur: 2, midi: pcs.includes(d3 % 12) || !pcs.includes(d6 % 12) ? d3 : d6 });
       }
     }
-    // トランペット: 指定の小節の3拍目から「パパパーン」（その2拍のコードの音。根音を G4〜F5 に置く）
-    for (const bn of opts.trumpetBars) {
+    // 合いの手: 指定の小節の3拍目から「パパパーン」（その2拍のコードの音。根音を G4〜F5 に置く）
+    for (const bn of opts.fillsBars) {
       const b = bn - 1, ch = triad(chordAt(b, 1), 67);
       const t = b * 4 + 2;
-      trumpet.push({ t, dur: 0.5, midi: ch[0] }, { t: t + 0.5, dur: 0.5, midi: ch[1] }, { t: t + 1, dur: 1, midi: ch[2] });
+      fills.push({ t, dur: 0.5, midi: ch[0] }, { t: t + 0.5, dur: 0.5, midi: ch[1] }, { t: t + 1, dur: 1, midi: ch[2] });
     }
     // ギター: 1拍目 ジャーン（低め）・3拍目 ジャーン（高め）、chuckFrom 小節から2・4拍目にチャッ、arpBars の4.5拍目にアルペジオの1音
     for (let b = 0; b < bars; b++) {
@@ -101,8 +117,8 @@
     }
     percussion.sort((a, c) => a.t - c.t || DRUMS.indexOf(a.drum) - DRUMS.indexOf(c.drum));
     for (const n of percussion) n.lane = DRUMS.indexOf(n.drum);
-    for (const p of [piano, violin, trumpet, bass]) assignLanes(p);
-    return { piano, violin, trumpet, guitar, bass, percussion };
+    for (const p of [melodyP, harmony, fills, bass]) assignLanes(p);
+    return { melody: melodyP, harmony, fills, guitar, bass, percussion };
   }
 
   // ---- きらきら星（原本 §4 の表どおり。C4=60） ----
@@ -116,7 +132,7 @@
   const SONGS = [
     { id: 'kirakira', title: 'きらきら星', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 12, ready: true,
       melody: KIRA_MELODY, chords: KIRA_CHORDS,
-      parts: arrange(KIRA_MELODY, KIRA_CHORDS, { violinMelodyBars: [5, 6, 7, 8], trumpetBars: [2, 4, 6, 8, 12], chuckFrom: 9, arpBars: [4, 8, 12] }) },
+      parts: arrange(KIRA_MELODY, KIRA_CHORDS, { fillsBars: [2, 4, 6, 8, 12], chuckFrom: 9, arpBars: [4, 8, 12] }) },
     // 以下は準備中（仕様 D4。聞いて確かめてもらってから足す）
     { id: 'kaeru', title: 'かえるの合唱', genre: '童謡', ready: false },
     { id: 'mary', title: 'メリーさんの羊', genre: '童謡', ready: false },
@@ -132,8 +148,9 @@
   const beatMs = (song) => 60000 / song.bpm;
   const songBeats = (song) => song.bars * song.beatsPerBar;
   const instById = (id) => INSTRUMENTS.find((x) => x.id === id) || null;
+  const roleById = (id) => ROLES.find((x) => x.id === id) || null;
 
-  const api = { INSTRUMENTS, INST_IDS, DRUMS, GUITAR_KINDS, GENRES, SONGS, SCALE, diatonicDown, triad, assignLanes, arrange, songById, readySongs, beatMs, songBeats, instById };
+  const api = { INSTRUMENTS, INST_IDS, ROLES, ROLE_IDS, EXTRA_ROLES, VOICES, VOICE_ROLES, ACCOMP_ROLES, rolesFor, roleById, DRUMS, GUITAR_KINDS, GENRES, SONGS, SCALE, diatonicDown, triad, assignLanes, arrange, songById, readySongs, beatMs, songBeats, instById };
   if (isNode) module.exports = api;
   else root.GSONGS = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
