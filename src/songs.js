@@ -129,13 +129,30 @@
   const KC_A = [['C', 'C'], ['F', 'C'], ['F', 'C'], ['G', 'C']], KC_B = [['C', 'F'], ['C', 'G']];
   const KIRA_CHORDS = KC_A.concat(KC_B, KC_B, KC_A);
 
+  // ---- かえるの合唱（仕様 §15。休符は使わず「クヮ クヮ」は2分音符） ----
+  const KAERU_MELODY = [
+    [[C4, 1], [D4, 1], [E4, 1], [F4, 1]], [[E4, 1], [D4, 1], [C4, 2]], [[E4, 1], [F4, 1], [G4, 1], [A4, 1]], [[G4, 1], [F4, 1], [E4, 2]],
+    [[C4, 2], [C4, 2]], [[C4, 2], [C4, 2]], [[C4, 0.5], [C4, 0.5], [D4, 0.5], [D4, 0.5], [E4, 0.5], [E4, 0.5], [F4, 0.5], [F4, 0.5]], [[E4, 1], [D4, 1], [C4, 2]],
+  ];
+  const KAERU_CHORDS = [['C', 'C'], ['C', 'C'], ['C', 'C'], ['G', 'C'], ['C', 'C'], ['C', 'C'], ['C', 'C'], ['G', 'C']];
+  // ---- メリーさんの羊（仕様 §15） ----
+  const MARY_MELODY = [
+    [[E4, 1], [D4, 1], [C4, 1], [D4, 1]], [[E4, 1], [E4, 1], [E4, 2]], [[D4, 1], [D4, 1], [D4, 2]], [[E4, 1], [G4, 1], [G4, 2]],
+    [[E4, 1], [D4, 1], [C4, 1], [D4, 1]], [[E4, 1], [E4, 1], [E4, 1], [E4, 1]], [[D4, 1], [D4, 1], [E4, 1], [D4, 1]], [[C4, 4]],
+  ];
+  const MARY_CHORDS = [['C', 'C'], ['C', 'C'], ['G', 'G'], ['C', 'C'], ['C', 'C'], ['C', 'C'], ['G', 'G'], ['C', 'C']];
+  const KAERU_OPTS = { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] };
+  const MARY_OPTS = { fillsBars: [2, 4, 8], chuckFrom: 5, arpBars: [4, 8] }; // 6小節（ミミミミ）は のばす音が無いので合いの手なし
+
   const SONGS = [
     { id: 'kirakira', title: 'きらきら星', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 12, ready: true,
       melody: KIRA_MELODY, chords: KIRA_CHORDS,
       parts: arrange(KIRA_MELODY, KIRA_CHORDS, { fillsBars: [2, 4, 6, 8, 12], chuckFrom: 9, arpBars: [4, 8, 12] }) },
+    { id: 'kaeru', title: 'かえるの合唱', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: KAERU_MELODY, chords: KAERU_CHORDS, parts: arrange(KAERU_MELODY, KAERU_CHORDS, KAERU_OPTS) },
+    { id: 'mary', title: 'メリーさんの羊', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: MARY_MELODY, chords: MARY_CHORDS, parts: arrange(MARY_MELODY, MARY_CHORDS, MARY_OPTS) },
     // 以下は準備中（仕様 D4。聞いて確かめてもらってから足す）
-    { id: 'kaeru', title: 'かえるの合唱', genre: '童謡', ready: false },
-    { id: 'mary', title: 'メリーさんの羊', genre: '童謡', ready: false },
     { id: 'joy', title: 'よろこびの歌', genre: 'クラシック', ready: false },
     { id: 'canon', title: 'カノン', genre: 'クラシック', ready: false },
     { id: 'tengoku', title: '天国と地獄', genre: 'クラシック', ready: false },

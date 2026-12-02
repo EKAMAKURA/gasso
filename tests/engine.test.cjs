@@ -25,6 +25,7 @@ function toPlay(m) {
 test('本番の時刻: S＝t0＋5000、カウント4拍、曲の終わり', () => {
   const p = E.playTimes(song, 0);
   assert.deepEqual(p, { beat: 600, S: 5000, S0: 7400, end: 7400 + 48 * 600 });
+  assert.deepEqual(E.playTimes(G.songById('kaeru'), 0), { beat: 600, S: 5000, S0: 7400, end: 7400 + 32 * 600 }, '8小節の曲（§15）');
 });
 
 test('場面の並び（tune あり・なし）と締め切り', () => {
@@ -133,7 +134,7 @@ test('役割と楽器の割り当て（1〜8人）: 旋律が必ずいる・配�
 
 test('不正な meta で止まる（理由まで確かめる）', () => {
   const bad = [
-    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'kaeru' }, '曲'], [{ song: 'nope' }, '曲'],
+    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'canon' }, '曲'], [{ song: 'nope' }, '曲'],
     [{ roles: undefined }, '役割'], [{ roles: ['melody'] }, '役割'], [{ roles: ['bass', 'percussion'], inst: ['bass', 'percussion'] }, '役割'],
     [{ roles: ['melody', 'melody'], inst: ['piano', 'piano'] }, '役割'],
     [{ inst: ['piano'] }, '楽器'], [{ inst: ['guitar', 'bass'] }, '楽器'], [{ inst: ['piano', 'guitar'] }, '楽器'],

@@ -157,6 +157,9 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     btn(users[0], /遊べる曲からくじで/).fire('click');
     await until(() => server().settings && server().settings.song === 'random', 'おまかせ');
     btn(users[0], /^童謡$/).fire('click');
+    for (const t of [/かえるの合唱.*100 BPM・8小節/, /メリーさんの羊.*100 BPM・8小節/]) { const b = anyBtn(users[0], t); assert.ok(b && !b.disabled, '§15 の2曲は選べる ' + t); }
+    btn(users[0], /かえるの合唱/).fire('click');
+    await until(() => server().settings && server().settings.song === 'kaeru', 'かえるの合唱を選べた');
     btn(users[0], /きらきら星/).fire('click');
     await until(() => server().settings && server().settings.song === 'kirakira', 'きらきら星');
     await until(() => users.every((u) => has(u, /えらんだ曲: きらきら星/)), '曲が全員に出る');

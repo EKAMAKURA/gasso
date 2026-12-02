@@ -34,8 +34,8 @@ test('三和音（根音を base 以上の最初の音に）', () => {
   assert.deepEqual(G.triad('C', 67), [72, 76, 79]);
 });
 
-test('使える曲はきらきら星だけ（D4）', () => {
-  assert.deepEqual(G.readySongs().map((s) => s.id), ['kirakira']);
+test('使える曲はきらきら星・かえるの合唱・メリーさんの羊（D4・§15）', () => {
+  assert.deepEqual(G.readySongs().map((s) => s.id), ['kirakira', 'kaeru', 'mary']);
   assert.equal(G.SONGS.length, 9);
   assert.equal(G.beatMs(kira), 600);
   assert.equal(G.songBeats(kira), 48);
@@ -123,4 +123,41 @@ test('レーン分け: 種類が4未満なら0から順、同じレーンの5連
 
 test('伴奏になりうる役割は、同じ id の楽器がある（伴奏は役割 id で楽器を鳴らす。実装レビュー 低4）', () => {
   for (const r of G.ACCOMP_ROLES) { assert.ok(G.INST_IDS.includes(r), r); assert.ok(!G.VOICE_ROLES.includes(r), r); }
+});
+
+// ---- かえるの合唱・メリーさんの羊（仕様 §15） ----
+const PCS = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2] };
+for (const [id, mel, notes] of [
+  ['kaeru', [60, 62, 64, 65, 64, 62, 60, 64, 65, 67, 69, 67, 65, 64, 60, 60, 60, 60, 60, 60, 62, 62, 64, 64, 65, 65, 64, 62, 60], { melody: 29, guitar: 26, fills: 12 }],
+  ['mary', [64, 62, 60, 62, 64, 64, 64, 62, 62, 62, 64, 67, 67, 64, 62, 60, 62, 64, 64, 64, 64, 62, 62, 64, 62, 60], { melody: 26, guitar: 26, fills: 9 }],
+]) {
+  test(id + ': 8小節・各4拍・旋律の音・全パートの形（§15）', () => {
+    const so = G.songById(id), beats = G.songBeats(so);
+    assert.equal(so.ready, true); assert.equal(so.bars, 8); assert.equal(so.bpm, 100); assert.equal(beats, 32);
+    assert.equal(so.melody.length, 8); assert.equal(so.chords.length, 8);
+    for (const bar of so.melody) assert.equal(bar.reduce((a, [, d]) => a + d, 0), 4);
+    assert.deepEqual(so.parts.melody.map((n) => n.midi), mel, '旋律の音');
+    assert.deepEqual(Object.keys(so.parts).sort(), G.ROLE_IDS.slice().sort());
+    for (const r of G.ROLE_IDS) {
+      const p = so.parts[r]; assert.ok(p.length > 0, r);
+      const seen = new Map();
+      for (let i = 0; i < p.length; i++) {
+        const n = p[i];
+        assert.ok(n.t >= 0 && n.t < beats && n.dur > 0 && Number.isInteger(n.lane) && n.lane >= 0 && n.lane <= 3, r + ' t=' + n.t);
+        if (i) assert.ok(p[i - 1].t <= n.t, r + ' 順');
+        if (!seen.has(n.t)) seen.set(n.t, new Set()); assert.ok(!seen.get(n.t).has(n.lane), r + ' 同時刻のレーン'); seen.get(n.t).add(n.lane);
+      }
+    }
+    for (const r of ['melody', 'harmony', 'fills', 'bass']) { const p = so.parts[r]; let k = 1; for (let i = 1; i < p.length; i++) { k = p[i].lane === p[i - 1].lane ? k + 1 : 1; assert.ok(k < 5, r + ' 5連続'); } }
+    assert.equal(so.parts.melody.length, notes.melody);
+    assert.equal(so.parts.harmony.length, 16); assert.equal(so.parts.bass.length, 16); assert.equal(so.parts.fills.length, notes.fills);
+    assert.equal(so.parts.percussion.length, 33); assert.equal(so.parts.guitar.length, notes.guitar);
+    for (const n of so.parts.harmony) assert.ok(PCS[so.chords[Math.floor(n.t / 4)][(n.t % 4) / 2]].includes(n.midi % 12), 'ハモリはコードの音 t=' + n.t);
+    for (const n of so.parts.bass) assert.ok(n.midi >= 36 && n.midi <= 47);
+  });
+}
+
+test('§15 仕様レビューの反映: かえる2小節目は C C、メリーの合いの手は 2・4・8小節', () => {
+  assert.deepEqual(G.songById('kaeru').chords[1], ['C', 'C']);
+  assert.deepEqual([...new Set(G.songById('mary').parts.fills.map((n) => Math.floor(n.t / 4) + 1))], [2, 4, 8]);
 });

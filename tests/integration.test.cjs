@@ -56,6 +56,20 @@ async function playThrough(db, countsOf) {
 }
 const perfect = (table, st, p) => ({ p: nOf(table.meta.song, st.role[p]), o: 0, m: 0, x: 0 });
 
+test('8小節の曲（かえるの合唱・§15）を2人で最後まで通す', async () => {
+  const db = client();
+  await G.Actions.setSong(db, 'kaeru');
+  const on = people(2);
+  const tid = await G.Actions.start(db, tree(), on, 'p0', lcg(5), NOW);
+  assert.ok(tid);
+  assert.equal(view().table.meta.song, 'kaeru');
+  const { table, st } = await playThrough(db, perfect);
+  assert.equal(st.result.rate, 100);
+  assert.deepEqual(st.result.per.map((x) => x.c && x.c.n), on.map((p) => nOf('kaeru', st.role[p.pid])), '音符の数は かえる の役割で');
+  assert.equal(st.times.end - st.times.S0, 32 * 600, '32拍');
+  await G.Actions.abort(db, table.id);
+});
+
 for (const n of [1, 3, 8]) {
   test(n + '人で通し → 殿堂 → もう1回（音合わせを飛ばし、親を引き継ぐ）', async () => {
     const db = client();
