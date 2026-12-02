@@ -1,0 +1,95 @@
+// 曲と楽譜の試験（仕様 docs/01_spec.md §3）
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const G = require('../src/songs.js');
+
+const kira = G.songById('kirakira');
+
+test('楽器は6つ、ドラム・ギターのボタンは4つずつ', () => {
+  assert.equal(G.INSTRUMENTS.length, 6);
+  assert.deepEqual(G.DRUMS, ['kick', 'snare', 'hihat', 'cymbal']);
+  assert.equal(G.GUITAR_KINDS.length, 4);
+});
+
+test('3度下（ハ長調の音階）', () => {
+  assert.equal(G.diatonicDown(64, 3), 60); // E4→C4
+  assert.equal(G.diatonicDown(60, 3), 57); // C4→A3
+  assert.equal(G.diatonicDown(62, 3), 59); // D4→B3
+  assert.equal(G.diatonicDown(67, 3), 64);
+  assert.throws(() => G.diatonicDown(61, 3));
+});
+
+test('三和音（根音を base 以上の最初の音に）', () => {
+  assert.deepEqual(G.triad('C', 48), [48, 52, 55]);
+  assert.deepEqual(G.triad('F', 48), [53, 57, 60]);
+  assert.deepEqual(G.triad('G', 67), [67, 71, 74]);
+  assert.deepEqual(G.triad('C', 67), [72, 76, 79]);
+});
+
+test('使える曲はきらきら星だけ（D4）', () => {
+  assert.deepEqual(G.readySongs().map((s) => s.id), ['kirakira']);
+  assert.equal(G.SONGS.length, 9);
+  assert.equal(G.beatMs(kira), 600);
+  assert.equal(G.songBeats(kira), 48);
+});
+
+test('きらきら星: メロディは12小節、各小節4拍', () => {
+  assert.equal(kira.melody.length, 12);
+  for (const bar of kira.melody) assert.equal(bar.reduce((s, [, d]) => s + d, 0), 4);
+  assert.equal(kira.chords.length, 12);
+});
+
+test('きらきら星: 全パートの音符が曲の中にあり、時刻順、レーン0〜3', () => {
+  const beats = G.songBeats(kira);
+  for (const id of G.INST_IDS) {
+    const p = kira.parts[id];
+    assert.ok(p.length > 0, id);
+    for (let i = 0; i < p.length; i++) {
+      const n = p[i];
+      assert.ok(n.t >= 0 && n.t < beats, id + ' t');
+      assert.ok(n.dur > 0, id + ' dur');
+      assert.ok(Number.isInteger(n.lane) && n.lane >= 0 && n.lane <= 3, id + ' lane');
+      if (i) assert.ok(p[i - 1].t <= n.t, id + ' 順');
+    }
+  }
+});
+
+test('きらきら星: 音符の数（配置の約束どおり）', () => {
+  const P = kira.parts;
+  assert.equal(P.piano.length, 42); // 各小節 4/3音: A(14)+B(7)+B(7)+A(14)
+  assert.equal(P.bass.length, 24); // 小節あたり2
+  assert.equal(P.percussion.length, 49); // 4×12＋シンバル1
+  assert.equal(P.trumpet.length, 15); // 5か所×3
+  // ギター: ジャーン24＋チャッ（9〜12小節×2=8）＋アルペジオ3
+  assert.equal(P.guitar.length, 35);
+  assert.equal(P.guitar.filter((n) => n.kind === 'chuck').length, 8);
+  assert.equal(P.guitar.filter((n) => n.kind === 'arp').length, 3);
+});
+
+test('きらきら星: バイオリンは5〜8小節でメロディ、ほかは3度下を2拍ずつ', () => {
+  const v = kira.parts.violin, p = kira.parts.piano;
+  const inBar = (arr, b) => arr.filter((n) => n.t >= b * 4 && n.t < b * 4 + 4);
+  for (const b of [4, 5, 6, 7]) assert.deepEqual(inBar(v, b).map((n) => n.midi), inBar(p, b).map((n) => n.midi));
+  const b0 = inBar(v, 0);
+  assert.deepEqual(b0.map((n) => [n.t, n.dur, n.midi]), [[0, 2, 57], [2, 2, 64]]); // C4→A3, G4→E4
+});
+
+test('きらきら星: ベースは C2〜B2、ギターのレーンは種類どおり', () => {
+  for (const n of kira.parts.bass) assert.ok(n.midi >= 36 && n.midi <= 47);
+  for (const n of kira.parts.guitar) assert.equal(n.lane, G.GUITAR_KINDS.indexOf(n.kind));
+  for (const n of kira.parts.percussion) assert.equal(n.lane, G.DRUMS.indexOf(n.drum));
+  const cym = kira.parts.percussion.filter((n) => n.drum === 'cymbal');
+  assert.deepEqual(cym.map((n) => n.t), [44]);
+});
+
+test('レーン分け: 種類が4未満なら0から順、同じレーンの5連続は崩す', () => {
+  const few = G.assignLanes([{ midi: 60 }, { midi: 64 }, { midi: 60 }]);
+  assert.deepEqual(few.map((n) => n.lane), [0, 1, 0]);
+  const run = G.assignLanes([60, 60, 60, 60, 60, 62, 64, 65].map((m) => ({ midi: m })));
+  assert.deepEqual(run.map((n) => n.lane), [0, 1, 0, 1, 0, 1, 2, 3]);
+  // 5つ以上同じレーンが続かない（きらきら星の全パート）
+  for (const id of ['piano', 'violin', 'trumpet', 'bass']) {
+    const p = kira.parts[id]; let r = 1;
+    for (let i = 1; i < p.length; i++) { r = p[i].lane === p[i - 1].lane ? r + 1 : 1; assert.ok(r < 5, id); }
+  }
+});
