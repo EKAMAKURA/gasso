@@ -68,12 +68,13 @@
       let t = b * 4;
       for (const [m, d] of notes) { piano.push({ t, dur: d, midi: m }); t += d; }
     });
-    // バイオリン: 指定の小節はメロディ、ほかは2拍ごとにその頭の音の3度下を2拍
+    // バイオリン: 指定の小節はメロディ、ほかは2拍ごとにその頭の音の3度下か6度下（原本 §4。その2拍のコードの音になる方。3度下を先に、どちらでもなければ3度下）を2拍
     for (let b = 0; b < bars; b++) {
       if (opts.violinMelodyBars.includes(b + 1)) { for (const n of piano.filter((x) => x.t >= b * 4 && x.t < b * 4 + 4)) violin.push(Object.assign({}, n)); continue; }
       for (const h of [0, 2]) {
         const head = piano.find((x) => x.t === b * 4 + h) || piano.filter((x) => x.t < b * 4 + h).pop();
-        violin.push({ t: b * 4 + h, dur: 2, midi: diatonicDown(head.midi, 3) });
+        const pcs = CHORD_PC[chordAt(b, h / 2)], d3 = diatonicDown(head.midi, 3), d6 = diatonicDown(head.midi, 6);
+        violin.push({ t: b * 4 + h, dur: 2, midi: pcs.includes(d3 % 12) || !pcs.includes(d6 % 12) ? d3 : d6 });
       }
     }
     // トランペット: 指定の小節の3拍目から「パパパーン」（その2拍のコードの音。根音を G4〜F5 に置く）

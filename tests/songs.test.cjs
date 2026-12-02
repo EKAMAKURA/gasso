@@ -66,12 +66,25 @@ test('きらきら星: 音符の数（配置の約束どおり）', () => {
   assert.equal(P.guitar.filter((n) => n.kind === 'arp').length, 3);
 });
 
-test('きらきら星: バイオリンは5〜8小節でメロディ、ほかは3度下を2拍ずつ', () => {
+test('きらきら星: バイオリンは5〜8小節でメロディ、ほかは3度下か6度下（コードの音）を2拍ずつ', () => {
   const v = kira.parts.violin, p = kira.parts.piano;
   const inBar = (arr, b) => arr.filter((n) => n.t >= b * 4 && n.t < b * 4 + 4);
   for (const b of [4, 5, 6, 7]) assert.deepEqual(inBar(v, b).map((n) => n.midi), inBar(p, b).map((n) => n.midi));
-  const b0 = inBar(v, 0);
-  assert.deepEqual(b0.map((n) => [n.t, n.dur, n.midi]), [[0, 2, 57], [2, 2, 64]]); // C4→A3, G4→E4
+  // 1小節: C4（コードC。3度下 A3 は C に無い→6度下 E3）、G4（C。3度下 E4）
+  assert.deepEqual(inBar(v, 0).map((n) => [n.t, n.dur, n.midi]), [[0, 2, 52], [2, 2, 64]]);
+  // ハモリの音はすべてその2拍のコードの音
+  const PC = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2] };
+  for (const n of v) {
+    const b = Math.floor(n.t / 4); if (b >= 4 && b <= 7) continue;
+    assert.ok(PC[kira.chords[b][(n.t % 4) / 2]].includes(n.midi % 12), 't=' + n.t);
+  }
+});
+
+test('同じパートの同じ時刻の音符はレーンが違う（判定 D5 の前提）', () => {
+  for (const id of G.INST_IDS) {
+    const seen = new Map();
+    for (const n of kira.parts[id]) { const k = n.t; if (!seen.has(k)) seen.set(k, new Set()); assert.ok(!seen.get(k).has(n.lane), id + ' t=' + k); seen.get(k).add(n.lane); }
+  }
 });
 
 test('きらきら星: ベースは C2〜B2、ギターのレーンは種類どおり', () => {

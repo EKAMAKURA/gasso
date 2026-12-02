@@ -14,17 +14,20 @@
    */
   class Judge {
     constructor(notes) { this.notes = notes; this.res = new Array(notes.length).fill(null); this.extra = 0; }
-    /** たたいた（D5: ±150ms 以内で一番近い、まだの音符。同じ近さなら早い方） */
+    /** たたいた（D5: ±150ms 以内で、まず同じレーンの一番近いまだの音符。無ければほかのレーンの一番近い音符をミスに。同じ近さなら早い方） */
     tap(ms, lane) {
-      let best = -1, bd = Infinity;
+      let same = -1, sd = Infinity, other = -1, od = Infinity;
       for (let i = 0; i < this.notes.length; i++) {
+        if (this.notes[i].ms > ms + OK) break;
         if (this.res[i]) continue;
         const d = Math.abs(ms - this.notes[i].ms);
-        if (d <= OK && d < bd) { best = i; bd = d; }
-        if (this.notes[i].ms > ms + OK) break;
+        if (d > OK) continue;
+        if (this.notes[i].lane === lane) { if (d < sd) { same = i; sd = d; } }
+        else if (d < od) { other = i; od = d; }
       }
+      const best = same >= 0 ? same : other, bd = same >= 0 ? sd : od;
       if (best < 0) { this.extra += 1; return { kind: 'x' }; }
-      const kind = this.notes[best].lane !== lane ? 'm' : bd <= PERFECT ? 'p' : 'o';
+      const kind = same < 0 ? 'm' : bd <= PERFECT ? 'p' : 'o';
       this.res[best] = kind;
       return { kind, i: best };
     }

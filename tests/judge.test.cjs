@@ -26,6 +26,19 @@ test('一番近い、まだの音符に当たる（同じ近さなら早い方�
   assert.equal(k.tap(1100, 0).i, 0); // 等距離→早い方
 });
 
+test('同じ時刻の音符（12小節のバスドラム＋シンバル）: 同じレーンを先に当てる・同時押し', () => {
+  const two = [{ ms: 500, lane: 0 }, { ms: 500, lane: 3 }];
+  const j = new J.Judge(two);
+  assert.deepEqual(j.tap(505, 3), { kind: 'p', i: 1 });
+  assert.deepEqual(j.tap(506, 0), { kind: 'p', i: 0 });
+  const k = new J.Judge(two);
+  assert.deepEqual(k.tap(500, 2), { kind: 'm', i: 0 }); // どちらのレーンでもない→近い（同じなら早い番号）をミス
+  assert.deepEqual(k.tap(500, 3), { kind: 'p', i: 1 });
+  // 同じレーンが遠く、ほかのレーンが近いときも同じレーンを取る
+  const m = new J.Judge([{ ms: 1000, lane: 1 }, { ms: 1100, lane: 2 }]);
+  assert.deepEqual(m.tap(1090, 1), { kind: 'o', i: 0 });
+});
+
 test('expire: 150ms を過ぎた音符はミス', () => {
   const j = new J.Judge(notes);
   assert.deepEqual(j.expire(1150), []);
