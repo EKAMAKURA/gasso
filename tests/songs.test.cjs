@@ -36,9 +36,11 @@ test('三和音（根音を base 以上の最初の音に）', () => {
   assert.deepEqual(G.triad('C', 67), [72, 76, 79]);
 });
 
-test('使える曲（D4・§15・§16）', () => {
-  assert.deepEqual(G.readySongs().map((s) => s.id), ['kirakira', 'kaeru', 'mary', 'joy', 'canon', 'jingle', 'silent']);
-  assert.equal(G.SONGS.length, 9);
+test('使える曲（D4・§15〜§18）', () => {
+  assert.deepEqual(G.readySongs().map((s) => s.id), ['kirakira', 'kaeru', 'mary', 'london', 'joy', 'canon', 'menuet', 'ieji', 'jingle', 'silent', 'morobito']);
+  assert.equal(G.SONGS.length, 11, '天国と地獄・お正月は外した（§18）。準備中の曲は無い');
+  assert.ok(G.SONGS.every((s) => s.ready));
+  assert.deepEqual(G.GENRES.map((g) => G.SONGS.filter((s) => s.genre === g).length), [4, 4, 3]);
   assert.equal(G.beatMs(kira), 600);
   assert.equal(G.songBeats(kira), 48);
 });
@@ -247,4 +249,54 @@ test('§17 きよしこの夜: 3拍子24小節・旋律の音とリズム・コ�
 test('§17: 旋律の拍の合計が合わない楽譜は arrange が止める（実装レビュー 低3）', () => {
   assert.throws(() => G.arrange([[[60, 4]], [[60, 3]]], [['C', 'C'], ['C', 'C']], { fillsBars: [], chuckFrom: 9, arpBars: [] }), /拍の合計/);
   assert.throws(() => G.arrange([[[60, 3]], [[60, 2]]], [['C'], ['C']], { beatsPerBar: 3, fillsBars: [], chuckFrom: 9, arpBars: [] }), /拍の合計/);
+});
+
+// ---- §18: メヌエット・家路・もろびとこぞりて・ロンドン橋 ----
+test('§18 の4曲: 旋律の音とリズム・コード・合いの手・ハモリ・各パートの形', () => {
+  const C = (str) => str.split('｜').map((x) => x.trim().split(' '));
+  const PCS18 = { C: [0, 4, 7], F: [5, 9, 0], G: [7, 11, 2] };
+  const want = {
+    london: { bpb: 4, bars: 8, chords: C('C C｜C C｜G G｜C C｜C C｜C C｜G G｜C C'), fills: [2, 4, 6, 8],
+      midi: [67, 69, 67, 65, 64, 65, 67, 62, 64, 65, 64, 65, 67, 67, 69, 67, 65, 64, 65, 67, 62, 67, 64, 60],
+      dur: [1.5, 0.5, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1.5, 0.5, 1, 1, 1, 1, 2, 2, 2, 1, 3] },
+    menuet: { bpb: 3, bars: 16, chords: 'C C F C F C G G C C F C F C G C'.split(' ').map((c) => [c]), fills: [8, 16],
+      midi: [].concat([67, 60, 62, 64, 65, 67, 60, 60, 69, 65, 67, 69, 71, 72, 60, 60], [65, 67, 65, 64, 62, 64, 65, 64, 62, 60], [59, 60, 62, 64, 60, 62],
+        [67, 60, 62, 64, 65, 67, 60, 60, 69, 65, 67, 69, 71, 72, 60, 60], [65, 67, 65, 64, 62, 64, 65, 64, 62, 60], [62, 64, 62, 60, 59, 60]),
+      dur: [].concat(...Array(2).fill(null).map(() => [1, 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 3])) },
+    ieji: { bpb: 4, bars: 8, chords: C('C C｜C F｜G C｜G G｜C C｜C F｜G G｜C C'), fills: [2, 4, 6, 8],
+      midi: [64, 67, 67, 64, 62, 60, 62, 64, 67, 64, 62, 64, 67, 67, 64, 62, 60, 62, 64, 62, 60, 60],
+      dur: [1.5, 0.5, 2, 1.5, 0.5, 2, 1, 1, 1, 1, 4, 1.5, 0.5, 2, 1.5, 0.5, 2, 1, 1, 1, 1, 4] },
+    morobito: { bpb: 4, bars: 8, chords: C('C G｜C G｜C G｜C C｜F F｜G G｜C C｜C C'), fills: [3, 8],
+      midi: [72, 71, 69, 67, 65, 64, 62, 60, 67, 69, 69, 71, 71, 72], dur: [2, 1.5, 0.5, 3, 1, 2, 2, 3, 1, 3, 1, 3, 1, 8] },
+  };
+  for (const [id, w] of Object.entries(want)) {
+    const so = G.songById(id), P = so.parts, bpb = w.bpb, beats = w.bars * bpb;
+    assert.equal(so.beatsPerBar, bpb, id); assert.equal(so.countIn, bpb, id); assert.equal(so.bars, w.bars, id); assert.equal(G.songBeats(so), beats, id); assert.equal(so.bpm, 100, id);
+    assert.deepEqual(P.melody.map((n) => n.midi), w.midi, id + ' 旋律の音');
+    assert.deepEqual(P.melody.map((n) => n.dur), w.dur, id + ' 旋律のリズム');
+    assert.equal(P.melody.reduce((a, n) => a + n.dur, 0), beats, id + ' 拍の合計');
+    assert.deepEqual(so.chords, w.chords, id + ' コード');
+    const slot = (t) => { const b = Math.floor(t / bpb); return so.chords[b][Math.floor((t - b * bpb) / (bpb / so.chords[b].length))]; };
+    for (const n of P.harmony) assert.ok(PCS18[slot(n.t)].includes(n.midi % 12), id + ' ハモリはコードの音 t=' + n.t);
+    const fb = [...new Set(P.fills.map((n) => Math.floor(n.t / bpb)))];
+    assert.deepEqual(fb.map((b) => b + 1), w.fills, id + ' 合いの手の小節');
+    for (const b of fb) assert.ok(P.melody.find((n) => n.t <= b * bpb + bpb - 2 && n.t + n.dur >= b * bpb + bpb), id + ' ' + (b + 1) + '小節は のばす音');
+    // チャッ・アルペジオの小節（実装レビュー 低1）
+    const want2 = { london: [5, [4, 8]], menuet: [9, [8, 16]], ieji: [5, [4, 8]], morobito: [5, [4, 8]] }[id];
+    const chuckBars = [...new Set(P.guitar.filter((n) => n.kind === 'chuck').map((n) => Math.floor(n.t / bpb) + 1))];
+    assert.deepEqual(chuckBars, Array.from({ length: w.bars - want2[0] + 1 }, (_, k) => want2[0] + k), id + ' チャッ');
+    assert.deepEqual(P.guitar.filter((n) => n.kind === 'arp').map((n) => Math.floor(n.t / bpb) + 1), want2[1], id + ' アルペジオ');
+    for (const r of G.ROLE_IDS) {
+      const p = P[r], seen = new Set();
+      assert.ok(p.length > 0, id + ' ' + r);
+      for (let i = 0; i < p.length; i++) {
+        const n = p[i];
+        assert.ok(n.t >= 0 && n.t < beats && n.dur > 0 && Number.isInteger(n.lane) && n.lane >= 0 && n.lane <= 3, id + ' ' + r);
+        if (i) assert.ok(p[i - 1].t <= n.t, id + ' ' + r + ' 順');
+        assert.ok(!seen.has(n.t + '/' + n.lane), id + ' ' + r + ' 同時刻のレーン'); seen.add(n.t + '/' + n.lane);
+      }
+    }
+    for (const r of ['melody', 'harmony', 'fills', 'bass']) { const p = P[r]; let k = 1; for (let i = 1; i < p.length; i++) { k = p[i].lane === p[i - 1].lane ? k + 1 : 1; assert.ok(k < 5, id + ' ' + r + ' 5連続'); } }
+    for (const n of P.bass) assert.ok(n.midi >= 36 && n.midi <= 47);
+  }
 });

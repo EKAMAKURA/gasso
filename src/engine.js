@@ -7,7 +7,7 @@
   const G = isNode ? require('./songs.js') : root.GSONGS;
   const J = isNode ? require('./judge.js') : root.GJUDGE;
 
-  const ENGINE_VER = 5; // 2: 役割（meta.roles）を入れた（仕様 §14）。3: かえるの合唱・メリーさんの羊（§15。古い画面に読み直しを出す） 4: よろこびの歌・ジングルベル・カノン（§16） 5: きよしこの夜（3拍子。§17）
+  const ENGINE_VER = 6; // 2: 役割（meta.roles）を入れた（仕様 §14）。3: かえるの合唱・メリーさんの羊（§15。古い画面に読み直しを出す） 4: よろこびの歌・ジングルベル・カノン（§16） 5: きよしこの夜（3拍子。§17） 6: 4曲を足し2曲を外す（§18）
   const MIN_PLAYERS = 1, MAX_PLAYERS = 8;
   // TUNE: 音合わせ、DRAW: 抽選、TRIAL: 試し弾き（画面の残り10秒は TRIAL_SHOW から）、LEAD: play の始まり→演奏の始まり S、
   // TAIL: 曲の終わり→play の締め切り、WAIT: 結果を待つ、BEEP0: 音合わせの最初のピッ

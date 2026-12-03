@@ -180,6 +180,21 @@
     [[D5, 2], [D5, 1]], [[F5, 1.5], [D5, 0.5], [B4, 1]], [[C5, 3]], [[E5, 3]], [[C5, 1], [G4, 1], [E4, 1]], [[G4, 1.5], [F4, 0.5], [D4, 1]], [[C4, 6]], []];
   const SILENT_CHORDS = 'C C C C G G C C F F C C F F C C G G C C C G C C'.split(' ').map((c) => [c]);
 
+  // ---- メヌエット・家路・もろびとこぞりて・ロンドン橋（仕様 §18） ----
+  const B3 = 59;
+  const MEN_A = [[[G4, 1], [C4, 0.5], [D4, 0.5], [E4, 0.5], [F4, 0.5]], [[G4, 1], [C4, 1], [C4, 1]], [[A4, 1], [F4, 0.5], [G4, 0.5], [A4, 0.5], [B4, 0.5]], [[C5, 1], [C4, 1], [C4, 1]]];
+  const MEN_B = [[[F4, 1], [G4, 0.5], [F4, 0.5], [E4, 0.5], [D4, 0.5]], [[E4, 1], [F4, 0.5], [E4, 0.5], [D4, 0.5], [C4, 0.5]]];
+  const MENUET_MELODY = MEN_A.concat(MEN_B, [[[B3, 1], [C4, 0.5], [D4, 0.5], [E4, 0.5], [C4, 0.5]], [[D4, 3]]], MEN_A, MEN_B, [[[D4, 1], [E4, 0.5], [D4, 0.5], [C4, 0.5], [B3, 0.5]], [[C4, 3]]]);
+  const MENUET_CHORDS = 'C C F C F C G G C C F C F C G C'.split(' ').map((c) => [c]);
+  const IEJI_A = [[[E4, 1.5], [G4, 0.5], [G4, 2]], [[E4, 1.5], [D4, 0.5], [C4, 2]]];
+  const IEJI_MELODY = IEJI_A.concat([[[D4, 1], [E4, 1], [G4, 1], [E4, 1]], [[D4, 4]]], IEJI_A, [[[D4, 1], [E4, 1], [D4, 1], [C4, 1]], [[C4, 4]]]);
+  const IEJI_CHORDS = [['C', 'C'], ['C', 'F'], ['G', 'C'], ['G', 'G'], ['C', 'C'], ['C', 'F'], ['G', 'G'], ['C', 'C']];
+  const MOROBITO_MELODY = [[[C5, 2], [B4, 1.5], [A4, 0.5]], [[G4, 3], [F4, 1]], [[E4, 2], [D4, 2]], [[C4, 3], [G4, 1]], [[A4, 3], [A4, 1]], [[B4, 3], [B4, 1]], [[C5, 8]], []];
+  const MOROBITO_CHORDS = [['C', 'G'], ['C', 'G'], ['C', 'G'], ['C', 'C'], ['F', 'F'], ['G', 'G'], ['C', 'C'], ['C', 'C']];
+  const LON_A = [[[G4, 1.5], [A4, 0.5], [G4, 1], [F4, 1]], [[E4, 1], [F4, 1], [G4, 2]]];
+  const LONDON_MELODY = LON_A.concat([[[D4, 1], [E4, 1], [F4, 2]], [[E4, 1], [F4, 1], [G4, 2]]], LON_A, [[[D4, 2], [G4, 2]], [[E4, 1], [C4, 3]]]);
+  const LONDON_CHORDS = [['C', 'C'], ['C', 'C'], ['G', 'G'], ['C', 'C'], ['C', 'C'], ['C', 'C'], ['G', 'G'], ['C', 'C']];
+
   const SONGS = [
     { id: 'kirakira', title: 'きらきら星', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 12, ready: true,
       melody: KIRA_MELODY, chords: KIRA_CHORDS,
@@ -188,17 +203,22 @@
       melody: KAERU_MELODY, chords: KAERU_CHORDS, parts: arrange(KAERU_MELODY, KAERU_CHORDS, KAERU_OPTS) },
     { id: 'mary', title: 'メリーさんの羊', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
       melody: MARY_MELODY, chords: MARY_CHORDS, parts: arrange(MARY_MELODY, MARY_CHORDS, MARY_OPTS) },
+    { id: 'london', title: 'ロンドン橋', genre: '童謡', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: LONDON_MELODY, chords: LONDON_CHORDS, parts: arrange(LONDON_MELODY, LONDON_CHORDS, { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] }) },
     { id: 'joy', title: 'よろこびの歌', genre: 'クラシック', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
       melody: JOY_MELODY, chords: JOY_CHORDS, parts: arrange(JOY_MELODY, JOY_CHORDS, { fillsBars: [4, 8], chuckFrom: 5, arpBars: [4, 8] }) },
     { id: 'canon', title: 'カノン', genre: 'クラシック', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
       melody: CANON_MELODY, chords: CANON_CHORDS, parts: arrange(CANON_MELODY, CANON_CHORDS, { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] }) },
-    // 以下は準備中（仕様 D4・§16。旋律の確認・3拍子の対応がまだ）
-    { id: 'tengoku', title: '天国と地獄', genre: 'クラシック', ready: false },
+    { id: 'menuet', title: 'メヌエット', genre: 'クラシック', bpm: 100, beatsPerBar: 3, countIn: 3, bars: 16, ready: true,
+      melody: MENUET_MELODY, chords: MENUET_CHORDS, parts: arrange(MENUET_MELODY, MENUET_CHORDS, { beatsPerBar: 3, fillsBars: [8, 16], chuckFrom: 9, arpBars: [8, 16] }) },
+    { id: 'ieji', title: '家路', genre: 'クラシック', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: IEJI_MELODY, chords: IEJI_CHORDS, parts: arrange(IEJI_MELODY, IEJI_CHORDS, { fillsBars: [2, 4, 6, 8], chuckFrom: 5, arpBars: [4, 8] }) },
     { id: 'jingle', title: 'ジングルベル', genre: '季節', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 16, ready: true,
       melody: JINGLE_MELODY, chords: JINGLE_CHORDS, parts: arrange(JINGLE_MELODY, JINGLE_CHORDS, { fillsBars: [2, 4, 8, 10, 12, 16], chuckFrom: 9, arpBars: [4, 8, 12, 16] }) },
     { id: 'silent', title: 'きよしこの夜', genre: '季節', bpm: 100, beatsPerBar: 3, countIn: 3, bars: 24, ready: true,
       melody: SILENT_MELODY, chords: SILENT_CHORDS, parts: arrange(SILENT_MELODY, SILENT_CHORDS, { beatsPerBar: 3, fillsBars: [4, 8, 12, 16, 20, 24], chuckFrom: 9, arpBars: [8, 16, 24] }) },
-    { id: 'shogatsu', title: 'お正月', genre: '季節', ready: false },
+    { id: 'morobito', title: 'もろびとこぞりて', genre: '季節', bpm: 100, beatsPerBar: 4, countIn: 4, bars: 8, ready: true,
+      melody: MOROBITO_MELODY, chords: MOROBITO_CHORDS, parts: arrange(MOROBITO_MELODY, MOROBITO_CHORDS, { fillsBars: [3, 8], chuckFrom: 5, arpBars: [4, 8] }) },
   ];
   const songById = (id) => SONGS.find((s) => s.id === id) || null;
   const readySongs = () => SONGS.filter((s) => s.ready);

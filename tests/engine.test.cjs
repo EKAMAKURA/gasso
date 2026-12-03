@@ -135,7 +135,7 @@ test('役割と楽器の割り当て（1〜8人）: 旋律が必ずいる・配�
 
 test('不正な meta で止まる（理由まで確かめる）', () => {
   const bad = [
-    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'tengoku' }, '曲'], [{ song: 'nope' }, '曲'],
+    [{ players: [] }, '参加者'], [{ players: ['a', 'a'] }, '参加者'], [{ host: 'z' }, '親'], [{ song: 'tengoku' }, '曲'], [{ song: 'nope' }, '曲'], [{ song: 'shogatsu' }, '曲'],
     [{ roles: undefined }, '役割'], [{ roles: ['melody'] }, '役割'], [{ roles: ['bass', 'percussion'], inst: ['bass', 'percussion'] }, '役割'],
     [{ roles: ['melody', 'melody'], inst: ['piano', 'piano'] }, '役割'],
     [{ inst: ['piano'] }, '楽器'], [{ inst: ['guitar', 'bass'] }, '楽器'], [{ inst: ['piano', 'guitar'] }, '楽器'],
@@ -146,6 +146,10 @@ test('不正な meta で止まる（理由まで確かめる）', () => {
   ];
   for (const [o, why] of bad) { const st = E.replay(meta(o), {}); assert.equal(st.stopped, why, JSON.stringify(o)); assert.equal(st.deadline, null); }
   assert.ok(E.replay(null, {}).stopped);
+  // 準備中（ready:false）の曲も '曲' で止まる（§18 で準備中の曲が無くなったので、試験の中だけ一時的に足す。実装レビュー 低3）
+  G.SONGS.push({ id: 'zz_wip', title: '試験用', genre: '童謡', ready: false });
+  try { assert.equal(E.replay(meta({ song: 'zz_wip' }), {}).stopped, '曲', '準備中の曲'); } finally { G.SONGS.pop(); }
+  assert.equal(G.songById('zz_wip'), null, '試験用の曲は取り除いた');
   assert.equal(E.badMeta(meta({ players: 'abcdefg'.split(''), roles: G.rolesFor(7), inst: ['piano', 'bass', 'percussion', 'guitar', 'violin', 'trumpet', 'piano'] })), null, '7人: 旋律2人は同じ楽器');
 });
 
