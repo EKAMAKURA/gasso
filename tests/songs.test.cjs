@@ -300,3 +300,15 @@ test('§18 の4曲: 旋律の音とリズム・コード・合いの手・ハモ
     for (const n of P.bass) assert.ok(n.midi >= 36 && n.midi <= 47);
   }
 });
+
+test('§19: 隠すボタンは3拍子のリズムの「タン」（2番）だけ。隠す列には音符が無い', () => {
+  for (const so of G.readySongs()) {
+    for (const r of G.ROLE_IDS) {
+      const hide = G.hiddenLanes(so, r);
+      assert.deepEqual(hide, so.beatsPerBar === 3 && r === 'percussion' ? [1] : [], so.id + ' ' + r);
+      for (const l of hide) assert.equal(so.parts[r].filter((n) => n.lane === l).length, 0, so.id + ' ' + r + ' 隠す列に音符が無い');
+    }
+  }
+  assert.deepEqual(G.readySongs().filter((so) => G.hiddenLanes(so, 'percussion').length).map((so) => so.id), ['menuet', 'silent']);
+  assert.deepEqual(G.hiddenLanes(null, 'percussion'), []);
+});

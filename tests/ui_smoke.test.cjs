@@ -208,6 +208,7 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
     // 試し弾き
     await toNext('trial');
     await until(() => users.every((u) => has(u, /試し弾き/)), '試し弾きの画面');
+    for (const u of users) assert.ok([0, 1, 2, 3].every((l) => pad(u, l)) && has(u, /4つのボタン/), '4拍子の曲はボタン4つ（§19 で変えない）');
     const before = users[0].au.started();
     pad(users[0], 0).fire('pointerdown', { timeStamp: ShiftDate.now() });
     assert.ok(users[0].au.started() > before, '試し弾きで音が鳴る');
@@ -275,6 +276,57 @@ test('画面: 2人で 入口→待合室（曲えらび）→音合わせ→抽�
   } finally {
     process.off('unhandledRejection', onUnhandled);
     users.concat(watcher ? [watcher] : []).forEach((u) => u.stop());
+    await sleep(50);
+    mock.close();
+  }
+});
+
+test('画面: 3拍子の曲（きよしこの夜）ではリズム担当の「タン」（2番）のボタンが隠れる。試し弾きと本番（仕様 §19）', { timeout: 120000 }, async () => {
+  const PASS = 'ui-gasso-pass-3beat-0123456789';
+  const fk = await F.familyKey(PASS);
+  const mock = createMock(combinedRules(fk), { clock: () => ShiftDate.now() });
+  const db = encodeURIComponent('http://127.0.0.1:' + (await mock.listen()));
+  const errors = [];
+  const origin = 'http://127.0.0.1:8080/gasso/?db=' + db + '&seed=7#' + encodeURIComponent(PASS);
+  const boot = (name) => { const env = makeEnv(origin, errors, name); env.name = name; for (const s of scripts) vm.runInContext(s, env.ctx, { filename: 'index.html' }); return env; };
+  const users = ['ちち', 'はは', 'むすめ'].map(boot);
+  const onUnhandled = (e) => errors.push('unhandled: ' + (e && e.stack || e));
+  process.on('unhandledRejection', onUnhandled);
+  const server = () => ((mock.tree() || {})[fk] || {})[G.ID] || {};
+  const view = () => G.derive(server());
+  const jumpTo = (serverT) => { const d = serverT - ShiftDate.now(); if (d > 0) SHIFT += d; };
+  const toNext = async (phase) => { const st = view().st; jumpTo(st.deadline + G.TO_GRACE + 50); await until(() => view().st.phase === phase, phase + ' へ'); };
+  const pids = () => users.map((u) => u.store.get('tu.pid'));
+  const padsOf = (u) => [0, 1, 2, 3].map((l) => !!pad(u, l));
+  try {
+    for (const u of users) { u.appEl.all().find((e) => e.tagName === 'INPUT').value = u.name; btn(u, /部屋に入る/).fire('click'); }
+    await until(() => users.every((u) => has(u, /メンバー 3人/)), '待合室に3人');
+    btn(users[0], /^季節$/).fire('click');
+    btn(users[0], /きよしこの夜/).fire('click');
+    await until(() => server().settings && server().settings.song === 'silent', 'きよしこの夜');
+    btn(users[0], /音合わせへ（3人）/).fire('click');
+    await until(() => view().st && view().st.phase === 'tune' && users.every((u) => btn(u, /これでOK/)), '音合わせ');
+    for (const u of users) btn(u, /これでOK/).fire('click');
+    await until(() => view().st.phase === 'draw', '抽選へ');
+    const role = view().st.role;
+    const drummer = users[pids().indexOf(Object.keys(role).find((p) => role[p] === 'percussion'))];
+    assert.ok(drummer, '3人ならリズム担当がいる');
+    const others = users.filter((u) => u !== drummer);
+    await toNext('trial');
+    await until(() => users.every((u) => has(u, /試し弾き/)), '試し弾きの画面');
+    assert.deepEqual(padsOf(drummer), [true, false, true, true], 'リズム担当は2番が無い');
+    assert.ok(has(drummer, /3つのボタン/) && !/タン/.test(drummer.appEl.all().filter((e) => e.tagName === 'BUTTON').map((e) => e.textContent).join(' ')), '「3つのボタン」・タンのボタンは無い');
+    assert.ok(drummer.appEl.all().some((e) => e._cls.has('padgap')), '列はそろえたまま（空きのマス）');
+    for (const u of others) { assert.deepEqual(padsOf(u), [true, true, true, true], u.name + ' はボタン4つ'); assert.ok(has(u, /4つのボタン/)); }
+    await toNext('play');
+    await until(() => users.every((u) => has(u, /いまの一致率/)), '本番の画面');
+    assert.deepEqual(padsOf(drummer), [true, false, true, true], '本番もリズム担当は2番が無い');
+    for (const u of others) assert.deepEqual(padsOf(u), [true, true, true, true], u.name + ' は本番もボタン4つ');
+    noJunk(users, '3拍子');
+    assert.deepEqual(errors, [], '画面のエラー');
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+    users.forEach((u) => u.stop());
     await sleep(50);
     mock.close();
   }

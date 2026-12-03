@@ -674,9 +674,11 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
     if (role === 'guitar') return (l + 1) + ' ' + GUITAR_NAMES[SG.GUITAR_KINDS[l]];
     return String(l + 1);
   }
-  function pads(role, onTap) {
+  function pads(role, onTap, song) {
     const box = h('div', { class: 'pads' });
+    const hide = SG.hiddenLanes(song, role); // 3拍子のリズムの「タン」（§19）。列はそろえたまま見えなく・押せなくする
     for (let l = 0; l < 4; l++) {
+      if (hide.includes(l)) { box.append(h('div', { class: 'padgap', 'aria-hidden': 'true' })); continue; }
       const b = h('button', { class: 'b' + l, 'aria-label': 'ボタン' + (l + 1) }, padLabel(role, l));
       b.addEventListener('pointerdown', (e) => { if (e && e.preventDefault) e.preventDefault(); onTap(l, e); });
       box.append(b);
@@ -696,10 +698,10 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
       put(root,
         h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(mine, 44), h('b', { text: instName(mine) + '・' + roleName(role) })), h('span', { class: 'stars', text: starsOf(role) })),
         h('div', { class: 'head center', style: 'font-size:28px', text: '試し弾き' }),
-        h('div', { class: 'card center' }, h('div', { style: 'font-weight:700', text: '4つのボタンを押して、音を確かめてね' }),
+        h('div', { class: 'card center' }, h('div', { style: 'font-weight:700', text: (4 - SG.hiddenLanes(song, role).length) + 'つのボタンを押して、音を確かめてね' }),
           h('div', { class: 'note', text: role === 'percussion' || role === 'guitar' ? 'ボタンごとに音の種類が違うよ' : '左ほど低い音。落ちてくる音符と同じ列のボタンを押すよ' })),
         left,
-        pads(role, (l) => { audio(); if (picks[l]) playNoteNow(mine, picks[l], beat, 1); else poko(); }),
+        pads(role, (l) => { audio(); if (picks[l]) playNoteNow(mine, picks[l], beat, 1); else poko(); }, song),
         accompBox(table, st), unlockBar(), abortButton(table, st));
       S.tick = () => { const v = S.view.st; if (!v || v.phase !== 'trial') return; const t = Math.min(10, secsLeft(v.deadline)); left.textContent = serverNow() < v.start + T.TRIAL_SHOW ? '…' : 'のこり ' + t + '秒'; };
       S.tick();
@@ -761,7 +763,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
           h('div', { class: 'row' }, h('div', { class: 'row', style: 'justify-content:flex-start' }, instEl(P.inst, 34), h('b', { text: instName(P.inst) + '・' + roleName(P.role) })), h('b', { text: song.title })),
           h('div', { class: 'timebar' }, fill)),
         stage,
-        pads(P.role, onTap),
+        pads(P.role, onTap, song),
         h('div', { style: 'padding:0 12px;display:flex;flex-direction:column' }, accompBox(table, st), abortButton(table, st)),
         unlockBar());
       S.frame = () => {
