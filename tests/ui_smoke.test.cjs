@@ -303,7 +303,7 @@ test('画面: 3拍子の曲（きよしこの夜）ではリズム担当の「�
     await until(() => users.every((u) => has(u, /メンバー 3人/)), '待合室に3人');
     btn(users[0], /^季節$/).fire('click');
     btn(users[0], /きよしこの夜/).fire('click');
-    await until(() => server().settings && server().settings.song === 'silent', 'きよしこの夜');
+    await until(() => server().settings && server().settings.song === 'silent' && btn(users[0], /きよしこの夜/)._cls.has('on'), 'きよしこの夜（ホストの画面にも届く）');
     btn(users[0], /音合わせへ（3人）/).fire('click');
     await until(() => view().st && view().st.phase === 'tune' && users.every((u) => btn(u, /これでOK/)), '音合わせ');
     for (const u of users) btn(u, /これでOK/).fire('click');

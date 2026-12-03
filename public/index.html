@@ -488,7 +488,7 @@ input.in { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var
   const instById = (id) => INSTRUMENTS.find((x) => x.id === id) || null;
   const roleById = (id) => ROLES.find((x) => x.id === id) || null;
   /** 隠すボタン（レーン）。3拍子のリズムは「タン」（2番）を使わないので隠す（仕様 §19） */
-  const hiddenLanes = (song, role) => (song && song.beatsPerBar === 3 && role === 'percussion' ? [DRUMS.indexOf('snare')] : []);
+  const hiddenLanes = (song, role) => (song && song.beatsPerBar === 3 && role === 'percussion' ? [DRUMS.indexOf('snare')].filter((i) => i >= 0) : []);
 
   const api = { INSTRUMENTS, INST_IDS, ROLES, ROLE_IDS, EXTRA_ROLES, VOICES, VOICE_ROLES, ACCOMP_ROLES, rolesFor, roleById, hiddenLanes, DRUMS, GUITAR_KINDS, GENRES, SONGS, SCALE, diatonicDown, triad, assignLanes, arrange, songById, readySongs, beatMs, songBeats, instById };
   if (isNode) module.exports = api;
